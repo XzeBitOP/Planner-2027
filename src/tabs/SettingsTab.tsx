@@ -12,8 +12,11 @@ import {
   Upload,
   UserRound,
   LayoutGrid,
+  Cloud,
 } from 'lucide-react'
 import { usePlanner } from '../store'
+import { useSync } from '../SyncProvider'
+import { api, type AuthStatus } from '../lib/syncClient'
 import { CardTitle } from '../ui'
 import { ACCENTS, createDefaultState, widgetLabel } from '../lib/defaults'
 import { exportState, importState } from '../lib/storage'
@@ -22,6 +25,11 @@ import type { ColumnId, CustomTracker, MindNode, PlannerState, TrackerKind } fro
 
 export function SettingsTab() {
   const { state, setState, replace } = usePlanner()
+  const { status, signOut } = useSync()
+  const [currentPin, setCurrentPin] = useState('')
+  const [nextPin, setNextPin] = useState('')
+  const [confirmPin, setConfirmPin] = useState('')
+  const [pinMessage, setPinMessage] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const [habitName, setHabitName] = useState('')
   const [streakName, setStreakName] = useState('')
@@ -279,6 +287,50 @@ export function SettingsTab() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="card wide">
+        <CardTitle icon={Cloud}>Sync</CardTitle>
+        <p className="muted" style={{ marginTop: 8 }}>
+          {status === 'synced' ? 'Synced with your other device.' : status === 'syncing' ? 'Syncing…' : 'Offline. Changes stay on this device until it reconnects.'}
+        </p>
+        <form
+          className="stack"
+          style={{ marginTop: 10 }}
+          onSubmit={async (event) => {
+            event.preventDefault()
+            setPinMessage('')
+            try {
+              const result = await api<AuthStatus & { error?: string }>('/api/auth/change', {
+                method: 'POST',
+                body: JSON.stringify({ currentPin, pin: nextPin, confirm: confirmPin }),
+              })
+              if (result.data.locked) {
+                setPinMessage('PIN is locked. Try again later.')
+                return
+              }
+              if (!result.ok) {
+                setPinMessage(result.data.error || 'Could not change the PIN.')
+                return
+              }
+              setCurrentPin('')
+              setNextPin('')
+              setConfirmPin('')
+              setPinMessage('PIN changed.')
+            } catch {
+              setPinMessage('Could not reach the planner.')
+            }
+          }}
+        >
+          <input className="field" inputMode="numeric" maxLength={4} placeholder="Current PIN" value={currentPin} onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          <input className="field" inputMode="numeric" maxLength={4} placeholder="New PIN" value={nextPin} onChange={(e) => setNextPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          <input className="field" inputMode="numeric" maxLength={4} placeholder="New PIN again" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <button className="solid" type="submit">Change PIN</button>
+            <button className="ghost" type="button" onClick={() => signOut()}>Sign out this device</button>
+          </div>
+          {pinMessage && <p className="muted">{pinMessage}</p>}
+        </form>
       </section>
 
       <section className="card wide">

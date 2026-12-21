@@ -11,6 +11,7 @@ import {
 import type { TabId } from './types'
 import { startGyro } from './lib/gyro'
 import { usePlanner } from './store'
+import { useSync } from './SyncProvider'
 import { TodayTab } from './tabs/TodayTab'
 import { WeekTab } from './tabs/WeekTab'
 import { FocusTab } from './tabs/FocusTab'
@@ -28,6 +29,7 @@ const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
 export default function App() {
   const [tab, setTab] = useState<TabId>('today')
   const { state } = usePlanner()
+  const { status } = useSync()
 
   useEffect(() => startGyro(state.settings.gyro), [state.settings.gyro])
 
@@ -71,6 +73,7 @@ export default function App() {
             )
           })}
         </nav>
+        <span className={`sync-dot ${status}`} title={status === 'synced' ? 'Synced' : status === 'syncing' ? 'Syncing' : 'Offline'} />
         <button
           className="icon-btn"
           title="Fullscreen"

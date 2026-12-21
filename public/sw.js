@@ -1,4 +1,4 @@
-const CACHE = 'planner-2027-v4'
+const CACHE = 'planner-2027-v5'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,6 +19,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
+  if (new URL(request.url).pathname.startsWith('/api/')) return
   event.respondWith(
     fetch(request)
       .then((response) => {
