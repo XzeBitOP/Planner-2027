@@ -1,5 +1,20 @@
 import { useRef, useState } from 'react'
+import {
+  Download,
+  Flame,
+  MapPin,
+  Orbit,
+  Palette,
+  Radar,
+  Repeat,
+  Sparkles,
+  Target,
+  Upload,
+  UserRound,
+  LayoutGrid,
+} from 'lucide-react'
 import { usePlanner } from '../store'
+import { CardTitle } from '../ui'
 import { ACCENTS, createDefaultState, widgetLabel } from '../lib/defaults'
 import { exportState, importState } from '../lib/storage'
 import { uid } from '../lib/ids'
@@ -28,7 +43,7 @@ export function SettingsTab() {
   return (
     <div className="panel settings">
       <section className="card">
-        <div className="kicker">Profile</div>
+        <CardTitle icon={UserRound}>Profile</CardTitle>
         <label className="stack" style={{ marginTop: 10 }}>
           Name
           <input className="field" value={state.settings.name} onChange={(e) => patchSettings(setState, { name: e.target.value })} />
@@ -36,7 +51,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card">
-        <div className="kicker">Goals</div>
+        <CardTitle icon={Target}>Goals</CardTitle>
         <div className="stack" style={{ marginTop: 10 }}>
           <NumberField label="Water goal" value={state.settings.waterGoal} onChange={(waterGoal) => patchSettings(setState, { waterGoal })} />
           <NumberField label="Sleep goal (hours)" value={state.settings.sleepGoal} step={0.5} onChange={(sleepGoal) => patchSettings(setState, { sleepGoal })} />
@@ -45,7 +60,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card">
-        <div className="kicker">Theme</div>
+        <CardTitle icon={Palette}>Theme</CardTitle>
         <div className="row" style={{ marginTop: 10 }}>
           <button className={`tab ${state.settings.theme === 'dark' ? 'active' : ''}`} onClick={() => patchSettings(setState, { theme: 'dark' })}>Dark</button>
           <button className={`tab ${state.settings.theme === 'light' ? 'active' : ''}`} onClick={() => patchSettings(setState, { theme: 'light' })}>Light</button>
@@ -72,7 +87,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card">
-        <div className="kicker">Location for sunset</div>
+        <CardTitle icon={MapPin}>Location for sunset</CardTitle>
         <div className="stack" style={{ marginTop: 10 }}>
           <input className="field" value={state.settings.locationName} onChange={(e) => patchSettings(setState, { locationName: e.target.value })} />
           <NumberField label="Latitude" value={state.settings.lat} step={0.0001} onChange={(lat) => patchSettings(setState, { lat })} />
@@ -81,7 +96,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Habits</div>
+        <CardTitle icon={Repeat}>Habits</CardTitle>
         <ListEditor
           items={state.habits}
           onRename={(id, name) => setState((prev) => ({ ...prev, habits: prev.habits.map((item) => (item.id === id ? { ...item, name } : item)) }))}
@@ -95,7 +110,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Streaks</div>
+        <CardTitle icon={Flame}>Streaks</CardTitle>
         <div className="list-edit" style={{ marginTop: 10 }}>
           {state.streaks.map((streak, index) => (
             <div className="edit-row" key={streak.id}>
@@ -114,7 +129,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">2027 goals</div>
+        <CardTitle icon={Orbit}>2027 goals</CardTitle>
         <div className="list-edit" style={{ marginTop: 10 }}>
           {state.mind.filter((node) => node.parentId !== null).map((node) => (
             <GoalRow key={node.id} node={node} state={state} setState={setState} />
@@ -147,7 +162,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Life Wheel areas</div>
+        <CardTitle icon={Radar}>Life Wheel areas</CardTitle>
         <ListEditor
           items={state.wheelAreas}
           onRename={(id, name) => setState((prev) => ({ ...prev, wheelAreas: prev.wheelAreas.map((item) => (item.id === id ? { ...item, name } : item)) }))}
@@ -167,7 +182,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Custom trackers</div>
+        <CardTitle icon={Sparkles}>Custom trackers</CardTitle>
         <div className="list-edit" style={{ marginTop: 10 }}>
           {state.trackers.map((item, index) => (
             <div className="edit-row" key={item.id}>
@@ -224,7 +239,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Today widgets</div>
+        <CardTitle icon={LayoutGrid}>Today widgets</CardTitle>
         <div className="list-edit" style={{ marginTop: 10 }}>
           {state.widgets.map((widget, index) => (
             <div className="edit-row" key={widget.id}>
@@ -264,7 +279,7 @@ export function SettingsTab() {
       </section>
 
       <section className="card wide">
-        <div className="kicker">Backup</div>
+        <CardTitle icon={Download}>Backup</CardTitle>
         <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           <button
             className="solid"
@@ -278,9 +293,9 @@ export function SettingsTab() {
               URL.revokeObjectURL(url)
             }}
           >
-            Export JSON
+            <Download size={15} /> Export JSON
           </button>
-          <button className="ghost" onClick={() => fileRef.current?.click()}>Import JSON</button>
+          <button className="ghost" onClick={() => fileRef.current?.click()}><Upload size={15} /> Import JSON</button>
           <input
             ref={fileRef}
             type="file"

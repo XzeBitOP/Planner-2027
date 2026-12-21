@@ -1,4 +1,4 @@
-const CACHE = 'planner-2027-v1'
+const CACHE = 'planner-2027-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,17 +20,14 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetched = fetch(request)
-        .then((response) => {
-          if (response && response.ok && (request.url.startsWith(self.location.origin) || request.url.includes('fonts'))) {
-            const copy = response.clone()
-            caches.open(CACHE).then((cache) => cache.put(request, copy))
-          }
-          return response
-        })
-        .catch(() => cached || caches.match('/index.html'))
-      return cached || fetched
-    }),
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok && request.url.startsWith(self.location.origin)) {
+          const copy = response.clone()
+          caches.open(CACHE).then((cache) => cache.put(request, copy))
+        }
+        return response
+      })
+      .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html'))),
   )
 })

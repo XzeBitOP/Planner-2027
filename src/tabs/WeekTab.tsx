@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarRange, ChevronLeft, ChevronRight, Moon } from 'lucide-react'
 import { usePlanner } from '../store'
+import { CardTitle } from '../ui'
 import { addDays, clockToMinutes, fromKey, minutesToClock, minutesToLabel, startOfWeek, toKey, weekNumber, weekdayShort } from '../lib/dates'
 import { BLOCK_COLORS } from '../lib/defaults'
 import { blocksForDay, weekDates, weekSummary } from '../lib/stats'
@@ -80,19 +82,19 @@ export function WeekTab() {
     <div className="panel week-layout">
       <section className="card">
         <div className="card-h">
-          <div className="kicker">Week {weekNumber(anchor)} in numbers</div>
+          <CardTitle icon={CalendarRange}>Week {weekNumber(anchor)} in numbers</CardTitle>
           <div className="row">
-            <button className="ghost" onClick={() => setAnchor(addDays(startOfWeek(anchor), -7))}>Prev</button>
+            <button className="ghost" onClick={() => setAnchor(addDays(startOfWeek(anchor), -7))}><ChevronLeft size={16} /> Prev</button>
             <button className="ghost" onClick={() => setAnchor(new Date())}>This week</button>
-            <button className="ghost" onClick={() => setAnchor(addDays(startOfWeek(anchor), 7))}>Next</button>
-            <button className="solid" onClick={() => openNew(toKey(new Date()), 21 * 60, true)}>Night shift</button>
+            <button className="ghost" onClick={() => setAnchor(addDays(startOfWeek(anchor), 7))}>Next <ChevronRight size={16} /></button>
+            <button className="solid" onClick={() => openNew(toKey(new Date()), 21 * 60, true)}><Moon size={15} /> Night shift</button>
           </div>
         </div>
         <div className="stats">
-          <div className="stat"><div className="muted">Habits done</div><div className="big">{summary.habitsDone}</div></div>
-          <div className="stat"><div className="muted">Water avg</div><div className="big">{summary.waterAvg.toFixed(1)}</div></div>
-          <div className="stat"><div className="muted">Sleep avg</div><div className="big">{summary.sleepAvg.toFixed(1)}h</div></div>
-          <div className="stat"><div className="muted">Tasks done</div><div className="big">{summary.tasksDone}</div></div>
+          <div className="stat"><div className="muted">Habits done</div><div className="stat-value">{summary.habitsDone}</div></div>
+          <div className="stat"><div className="muted">Water avg</div><div className="stat-value">{summary.waterAvg.toFixed(1)}</div></div>
+          <div className="stat"><div className="muted">Sleep avg</div><div className="stat-value">{summary.sleepAvg.toFixed(1)}h</div></div>
+          <div className="stat"><div className="muted">Tasks done</div><div className="stat-value">{summary.tasksDone}</div></div>
         </div>
       </section>
 
@@ -102,7 +104,7 @@ export function WeekTab() {
           {days.map((day) => {
             const date = fromKey(day)
             return (
-              <div key={day}>
+              <div key={day} className={toKey(new Date()) === day ? 'is-today' : ''}>
                 <div>{weekdayShort(date)}</div>
                 <strong style={{ color: toKey(new Date()) === day ? 'var(--accent)' : 'var(--text)' }}>{date.getDate()}</strong>
               </div>
@@ -218,7 +220,7 @@ function DayColumn({
 
   return (
     <div
-      className="day-col"
+      className={`day-col ${day === toKey(new Date()) ? 'is-today' : ''}`}
       ref={ref}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('.block')) return

@@ -1,4 +1,23 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  BookOpen,
+  Brain,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Flame,
+  ListTodo,
+  Minus,
+  Moon,
+  PenLine,
+  Plus,
+  Repeat,
+  Sparkles,
+  Sunrise,
+  X,
+} from 'lucide-react'
 import { usePlanner } from '../store'
 import {
   daysUntil2027,
@@ -8,16 +27,18 @@ import {
   monthLabel,
   monthMatrix,
   toKey,
+  weekdayLong,
 } from '../lib/dates'
 import { sunsetLabel } from '../lib/sunset'
 import { formatChip, parseBrainDump, parsePlanLine } from '../lib/parse'
 import { habitDoneCount, readingWeek, streakStats } from '../lib/stats'
 import { uid } from '../lib/ids'
+import { CardTitle, Ring } from '../ui'
 import type { ColumnId, CustomTracker, ParsedChip, PlannerState } from '../types'
 
 export function TodayTab() {
   const { state } = usePlanner()
-  const now = useMemo(() => new Date(), [])
+  const now = useNow()
   const columns: ColumnId[] = ['left', 'center', 'right']
 
   return (
@@ -33,6 +54,15 @@ export function TodayTab() {
       ))}
     </div>
   )
+}
+
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  return now
 }
 
 function Widget({ id, now, state }: { id: string; now: Date; state: PlannerState }) {
@@ -54,23 +84,38 @@ function Widget({ id, now, state }: { id: string; now: Date; state: PlannerState
   return null
 }
 
+function daypart(date: Date): 'morning' | 'afternoon' | 'evening' | 'night' {
+  const hour = date.getHours()
+  if (hour < 6 || hour >= 21) return 'night'
+  if (hour < 12) return 'morning'
+  if (hour < 17) return 'afternoon'
+  return 'evening'
+}
+
 function Greeting({ now }: { now: Date }) {
   const { state } = usePlanner()
   const countdown = daysUntil2027(now)
+  const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   return (
-    <section className="card">
-      <div className="row" style={{ alignItems: 'flex-end', gap: 12 }}>
-        <div className="big accent">{now.getDate()}</div>
+    <section className={`card hero ${daypart(now)}`}>
+      <div className="hero-top">
         <div>
-          <div className="kicker">{monthLabel(now)}</div>
-          <div className="muted">{now.getFullYear()}</div>
+          <div className="hero-date">{now.getDate()}</div>
+          <div className="kicker" style={{ marginTop: 8 }}>{weekdayLong(now)}</div>
+          <div className="muted">{monthLabel(now)} {now.getFullYear()}</div>
+        </div>
+        <div className="hero-meta">
+          <div className="clock">{clock}</div>
+          <div className="muted" style={{ marginTop: 4 }}>{state.settings.locationName}</div>
         </div>
       </div>
-      <h2 style={{ margin: '10px 0 6px', fontSize: 22 }}>
+      <h2>
         {greetingFor(now)}, {state.settings.name}.
       </h2>
-      <div className="muted">{sunsetLabel(now, state.settings.lat, state.settings.lon)}</div>
-      <div className="muted">{countdown.label}</div>
+      <div className="hero-chips">
+        <span className="hero-chip"><Sunrise size={14} /> {sunsetLabel(now, state.settings.lat, state.settings.lon)}</span>
+        <span className="hero-chip"><Sparkles size={14} /> {countdown.label}</span>
+      </div>
     </section>
   )
 }
@@ -98,7 +143,7 @@ function PlanCard({ now }: { now: Date }) {
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">Today's plan</div>
+        <CardTitle icon={ListTodo}>Today's plan</CardTitle>
         <div className="muted">{done} of {items.length}</div>
       </div>
       <div className="stack">
@@ -114,17 +159,17 @@ function PlanCard({ now }: { now: Date }) {
                 }))
               }
             >
-              {item.done ? '✓' : ''}
+              {item.done ? <Check size={14} strokeWidth={3} /> : ''}
             </button>
             <div style={{ flex: 1 }}>
-              <div>{item.title}</div>
+              <div className="item-title">{item.title}</div>
               <div className="muted">{item.time ? minutesToLabel(clock(item.time)) : 'Anytime'}</div>
             </div>
             <button
               className="ghost"
               onClick={() => setState((prev) => ({ ...prev, plan: prev.plan.filter((row) => row.id !== item.id) }))}
             >
-              ×
+              <X size={16} />
             </button>
           </div>
         ))}
@@ -143,7 +188,7 @@ function PlanCard({ now }: { now: Date }) {
           placeholder="Add to today: lunch with Alex 1pm"
           onChange={(e) => setText(e.target.value)}
         />
-        <button className="solid" type="submit">Add</button>
+        <button className="solid" type="submit"><Plus size={16} /> Add</button>
       </form>
     </section>
   )
@@ -162,7 +207,7 @@ function ListCard() {
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">The list</div>
+        <CardTitle icon={Check}>The list</CardTitle>
         <div className="muted">{open} open • {done} done</div>
       </div>
       <form
@@ -188,10 +233,10 @@ function ListCard() {
                 }))
               }
             >
-              {todo.done ? '✓' : ''}
+              {todo.done ? <Check size={14} strokeWidth={3} /> : ''}
             </button>
-            <span style={{ flex: 1 }}>{todo.title}</span>
-            <button className="ghost" onClick={() => setState((prev) => ({ ...prev, todos: prev.todos.filter((row) => row.id !== todo.id) }))}>×</button>
+            <span className="item-title" style={{ flex: 1 }}>{todo.title}</span>
+            <button className="ghost" onClick={() => setState((prev) => ({ ...prev, todos: prev.todos.filter((row) => row.id !== todo.id) }))}><X size={16} /></button>
           </div>
         ))}
       </div>
@@ -220,7 +265,7 @@ function BrainCard({ now }: { now: Date }) {
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">Clear your head</div>
+        <CardTitle icon={Brain}>Clear your head</CardTitle>
       </div>
       <textarea
         className="area"
@@ -236,7 +281,7 @@ function BrainCard({ now }: { now: Date }) {
         {chips.map((chip) => (
           <div className="chip" key={chip.id}>
             <span>{formatChip(chip)}</span>
-            <button className="check on" onClick={() => addChip(chip)}>+</button>
+            <button className="check on" onClick={() => addChip(chip)}><Plus size={14} /></button>
           </div>
         ))}
       </div>
@@ -304,12 +349,18 @@ function WaterCard({ now }: { now: Date }) {
     setState((prev) => ({ ...prev, water: { ...prev.water, [key]: Math.max(0, Math.min(Math.max(1, prev.settings.waterGoal), n)) } }))
   return (
     <section className="card">
-      <div className="card-h"><div className="kicker">Water</div></div>
+      <div className="card-h">
+        <CardTitle icon={Droplets}>Water</CardTitle>
+        <div className="ring-wrap">
+          <Ring value={value} max={goal} />
+          <span className="ring-label">{Math.round((value / goal) * 100)}%</span>
+        </div>
+      </div>
       <div className="glass-wrap">
         <div className="glass">
           <div className="liquid" style={{ height: `${(value / goal) * 100}%` }} />
         </div>
-        <div>
+        <div className="metric-side">
           <div className="big">{value}<span className="muted" style={{ fontSize: 18 }}>/{goal}</span></div>
           <div className="segs" style={{ marginTop: 8 }}>
             {Array.from({ length: goal }, (_, i) => (
@@ -336,14 +387,14 @@ function SleepCard({ now }: { now: Date }) {
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">Sleep</div>
+        <CardTitle icon={Moon}>Sleep</CardTitle>
         <div className="muted">goal {state.settings.sleepGoal}h</div>
       </div>
       <div className="spread">
         <div className="big">{value.toFixed(1)}<span className="muted" style={{ fontSize: 18 }}> h</span></div>
         <div className="row">
-          <button className="icon-btn" onClick={() => bump(-0.5)}>−</button>
-          <button className="icon-btn" onClick={() => bump(0.5)}>+</button>
+          <button className="icon-btn" onClick={() => bump(-0.5)} aria-label="Decrease sleep"><Minus size={16} /></button>
+          <button className="icon-btn" onClick={() => bump(0.5)} aria-label="Increase sleep"><Plus size={16} /></button>
         </div>
       </div>
       <div className="bars" style={{ marginTop: 10 }}>
@@ -351,7 +402,7 @@ function SleepCard({ now }: { now: Date }) {
           <div
             key={day}
             className={`bar ${day === key ? 'today' : ''}`}
-            style={{ height: `${((state.sleep[day] ?? 0) / max) * 100}%` }}
+            style={{ height: `${Math.max(8, ((state.sleep[day] ?? 0) / max) * 100)}%` }}
             title={day}
           />
         ))}
@@ -365,11 +416,31 @@ function HabitsCard({ now }: { now: Date }) {
   const today = toKey(now)
   const days = lastNDays(now, 7)
   const done = habitDoneCount(state, today)
+  const complete = state.habits.length > 0 && done === state.habits.length
+  const previous = useRef(done)
+  const [burst, setBurst] = useState(false)
+
+  useEffect(() => {
+    if (complete && previous.current < done) {
+      setBurst(true)
+      const id = window.setTimeout(() => setBurst(false), 1500)
+      previous.current = done
+      return () => window.clearTimeout(id)
+    }
+    previous.current = done
+  }, [complete, done])
+
   return (
-    <section className="card">
+    <section className={`card ${complete ? 'celebrate' : ''}`}>
+      {burst && <Confetti />}
       <div className="card-h">
-        <div className="kicker">Habits</div>
-        <div className="muted">{done}/{state.habits.length} today</div>
+        <CardTitle icon={Repeat}>Habits</CardTitle>
+        <div className="row">
+          <div className="muted">{done}/{state.habits.length} today</div>
+          <div className="ring-wrap">
+            <Ring value={done} max={Math.max(1, state.habits.length)} tone="accent" size={46} />
+          </div>
+        </div>
       </div>
       {state.habits.map((habit) => (
         <div className="habit" key={habit.id}>
@@ -385,7 +456,7 @@ function HabitsCard({ now }: { now: Date }) {
             }
           >
             <span className={`check ${state.habitLogs[today]?.[habit.id] ? 'on' : ''}`}>
-              {state.habitLogs[today]?.[habit.id] ? '✓' : ''}
+              {state.habitLogs[today]?.[habit.id] ? <Check size={14} strokeWidth={3} /> : ''}
             </span>
             <span>{habit.name}</span>
           </button>
@@ -400,6 +471,30 @@ function HabitsCard({ now }: { now: Date }) {
   )
 }
 
+function Confetti() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 18 }, (_, i) => ({
+        id: i,
+        left: `${6 + ((i * 17) % 88)}%`,
+        delay: `${(i % 6) * 40}ms`,
+        color: ['#E4C15A', '#7EB6FF', '#9B8CFF', '#F7F4EE'][i % 4],
+        dx: `${(i % 2 === 0 ? -1 : 1) * (12 + (i % 5) * 8)}px`,
+      })),
+    [],
+  )
+  return (
+    <div className="confetti" aria-hidden="true">
+      {bits.map((bit) => (
+        <i
+          key={bit.id}
+          style={{ left: bit.left, background: bit.color, animationDelay: bit.delay, ['--dx' as string]: bit.dx }}
+        />
+      ))}
+    </div>
+  )
+}
+
 function CalendarCard({ now }: { now: Date }) {
   const [cursor, setCursor] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
   const cells = monthMatrix(cursor.getFullYear(), cursor.getMonth())
@@ -407,9 +502,13 @@ function CalendarCard({ now }: { now: Date }) {
   return (
     <section className="card">
       <div className="card-h">
-        <button className="icon-btn" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>‹</button>
-        <div className="kicker">{cursor.toLocaleString('en', { month: 'long' })} {cursor.getFullYear()}</div>
-        <button className="icon-btn" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>›</button>
+        <button className="icon-btn" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} aria-label="Previous month">
+          <ChevronLeft size={16} />
+        </button>
+        <CardTitle icon={CalendarDays}>{cursor.toLocaleString('en', { month: 'long' })} {cursor.getFullYear()}</CardTitle>
+        <button className="icon-btn" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))} aria-label="Next month">
+          <ChevronRight size={16} />
+        </button>
       </div>
       <div className="cal-grid muted" style={{ marginBottom: 6 }}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <div key={i}>{d}</div>)}
@@ -436,7 +535,7 @@ function ReadingCard({ now }: { now: Date }) {
   if (!book) {
     return (
       <section className="card">
-        <div className="card-h"><div className="kicker">Reading</div></div>
+        <div className="card-h"><CardTitle icon={BookOpen}>Reading</CardTitle></div>
         <div className="muted" style={{ marginBottom: 8 }}>No book yet.</div>
         <div className="stack">
           <input className="field" placeholder="Book title" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -476,15 +575,24 @@ function ReadingCard({ now }: { now: Date }) {
     })
 
   const left = Math.max(0, book.total - book.current)
+  const todayPages = book.log[today] ?? 0
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">Reading</div>
+        <CardTitle icon={BookOpen}>Reading</CardTitle>
         <button className="ghost" onClick={() => setState((prev) => ({ ...prev, book: null }))}>Remove</button>
       </div>
-      <div className="book-pill">{book.title}</div>
-      <div className="big" style={{ margin: '10px 0' }}>{book.current}<span className="muted" style={{ fontSize: 18 }}> / {book.total} pages</span></div>
-      <div className="progress"><span style={{ width: `${(book.current / book.total) * 100}%` }} /></div>
+      <div className="reading-row">
+        <div className="ring-wrap">
+          <Ring value={todayPages} max={Math.max(1, book.dailyGoal)} tone="accent" />
+          <span className="ring-label">{todayPages}</span>
+        </div>
+        <div style={{ flex: 1 }}>
+          <div className="book-pill">{book.title}</div>
+          <div className="big" style={{ margin: '8px 0', fontSize: 32 }}>{book.current}<span className="muted" style={{ fontSize: 16 }}> / {book.total}</span></div>
+        </div>
+      </div>
+      <div className="progress" style={{ marginTop: 10 }}><span style={{ width: `${(book.current / book.total) * 100}%` }} /></div>
       <div className="muted" style={{ margin: '8px 0' }}>{left} to go • {readingWeek(state, now)} this week</div>
       <div className="row">
         {[-5, -1, 1, 5].map((n) => (
@@ -502,7 +610,7 @@ function JournalCard({ now }: { now: Date }) {
   const [text, setText] = useState(existing)
   return (
     <section className="card">
-      <div className="card-h"><div className="kicker">One line a day</div></div>
+      <div className="card-h"><CardTitle icon={PenLine}>One line a day</CardTitle></div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -532,7 +640,7 @@ function StreaksCard({ now }: { now: Date }) {
   const today = toKey(now)
   return (
     <section className="card">
-      <div className="card-h"><div className="kicker">Streaks</div></div>
+      <div className="card-h"><CardTitle icon={Flame}>Streaks</CardTitle></div>
       {state.streaks.map((streak) => {
         const stats = streakStats(state, streak, now)
         const mark = state.streakLogs[streak.id]?.[today]
@@ -540,7 +648,7 @@ function StreaksCard({ now }: { now: Date }) {
           <div className="streak" key={streak.id}>
             <div>
               <div className="row">
-                <span>🔥</span>
+                <Flame size={15} color="var(--accent)" />
                 <strong>{stats.current}</strong>
                 <span>{streak.name}</span>
               </div>
@@ -607,28 +715,31 @@ function TrackerCard({ tracker, now }: { tracker: CustomTracker; now: Date }) {
   return (
     <section className="card">
       <div className="card-h">
-        <div className="kicker">{tracker.name}</div>
+        <CardTitle icon={Sparkles}>{tracker.name}</CardTitle>
         <div className="muted">{tracker.kind}</div>
       </div>
       {tracker.kind === 'check' ? (
         <button className={`check ${value ? 'on' : ''}`} style={{ width: 52, height: 52 }} onClick={() => set(value ? 0 : 1)}>
-          {value ? '✓' : ''}
+          {value ? <Check size={22} strokeWidth={3} /> : ''}
         </button>
       ) : (
         <div className="spread">
-          <div className="big">
-            {value}
-            <span className="muted" style={{ fontSize: 16 }}> {tracker.unit}{tracker.goal ? ` / ${tracker.goal}` : ''}</span>
+          <div className="row">
+            {tracker.goal > 0 && (
+              <div className="ring-wrap">
+                <Ring value={value} max={tracker.goal} />
+                <span className="ring-label">{Math.round(Math.min(100, (value / tracker.goal) * 100))}%</span>
+              </div>
+            )}
+            <div className="big">
+              {value}
+              <span className="muted" style={{ fontSize: 16 }}> {tracker.unit}{tracker.goal ? ` / ${tracker.goal}` : ''}</span>
+            </div>
           </div>
           <div className="row">
-            <button className="icon-btn" onClick={() => bump(-tracker.step)}>−</button>
-            <button className="icon-btn" onClick={() => bump(tracker.step)}>+</button>
+            <button className="icon-btn" onClick={() => bump(-tracker.step)}><Minus size={16} /></button>
+            <button className="icon-btn" onClick={() => bump(tracker.step)}><Plus size={16} /></button>
           </div>
-        </div>
-      )}
-      {tracker.kind !== 'check' && tracker.goal > 0 && (
-        <div className="progress" style={{ marginTop: 10 }}>
-          <span style={{ width: `${Math.min(100, (value / tracker.goal) * 100)}%` }} />
         </div>
       )}
     </section>

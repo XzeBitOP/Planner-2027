@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Plus, Undo2 } from 'lucide-react'
 import { usePlanner } from '../store'
 import { uid } from '../lib/ids'
 import type { MindNode } from '../types'
@@ -47,11 +48,42 @@ export function FocusTab() {
   return (
     <div className="panel mind">
       <svg viewBox="0 0 1000 640">
+        <defs>
+          <radialGradient id="mind-core" cx="50%" cy="40%" r="70%">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.28" />
+          </radialGradient>
+          <radialGradient id="mind-node" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stopColor="var(--text)" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="var(--card-2)" stopOpacity="0.9" />
+          </radialGradient>
+          <linearGradient id="mind-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="var(--blue)" stopOpacity="0.35" />
+          </linearGradient>
+          <filter id="mind-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
         {layout.map(({ child, x, y }) => (
-          <line key={`l-${child.id}`} x1="500" y1="320" x2={x} y2={y} stroke="rgba(180,180,200,.35)" strokeDasharray="4 6" />
+          <line
+            key={`l-${child.id}`}
+            x1="500"
+            y1="320"
+            x2={x}
+            y2={y}
+            stroke="url(#mind-edge)"
+            strokeWidth="2"
+            strokeDasharray="5 7"
+          />
         ))}
         <g className="mind-node" onClick={() => setEditing(focus.id)}>
-          <circle cx="500" cy="320" r="78" fill="color-mix(in srgb, var(--accent) 28%, #1a1a24)" stroke="var(--accent)" />
+          <circle cx="500" cy="320" r="92" fill="var(--accent)" opacity="0.16" filter="url(#mind-glow)" />
+          <circle cx="500" cy="320" r="78" fill="url(#mind-core)" stroke="var(--accent)" strokeWidth="1.5" />
           <text x="500" y="314" textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700">
             {wrap(focus.title, 16)[0]}
           </text>
@@ -69,7 +101,8 @@ export function FocusTab() {
               setEditing(null)
             }}
           >
-            <circle cx={x} cy={y} r="62" fill="var(--card-2)" stroke="rgba(255,255,255,.16)" />
+            <circle cx={x} cy={y} r="70" fill="var(--blue)" opacity="0.08" />
+            <circle cx={x} cy={y} r="62" fill="url(#mind-node)" stroke="color-mix(in srgb, var(--text) 18%, transparent)" />
             <text x={x} y={y - 10} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="700">
               {wrap(child.title, 13)[0]}
             </text>
@@ -83,8 +116,8 @@ export function FocusTab() {
         ))}
       </svg>
       <div className="toolbar">
-        <button className="ghost" onClick={() => setFocusId(focus.parentId ?? root.id)}>Back / zoom out</button>
-        <button className="solid" onClick={addChild}>Add goal</button>
+        <button className="ghost" onClick={() => setFocusId(focus.parentId ?? root.id)}><Undo2 size={15} /> Back / zoom out</button>
+        <button className="solid" onClick={addChild}><Plus size={15} /> Add goal</button>
         {focus.id !== root.id && <button className="ghost danger" onClick={() => remove(focus.id)}>Delete</button>}
       </div>
       {editing && (

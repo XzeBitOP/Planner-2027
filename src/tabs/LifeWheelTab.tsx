@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Radar, Save } from 'lucide-react'
 import { usePlanner } from '../store'
 import { toKey } from '../lib/dates'
 import { uid } from '../lib/ids'
+import { CardTitle } from '../ui'
 
 export function LifeWheelTab() {
   const { state, setState } = usePlanner()
@@ -12,14 +14,29 @@ export function LifeWheelTab() {
 
   const points = useMemo(() => polygon(areas.length, 150, (i) => (scores[areas[i]?.id ?? ''] ?? 1) / 10), [areas, scores])
   const grid = useMemo(() => [0.25, 0.5, 0.75, 1].map((scale) => polygon(areas.length, 150 * scale, () => 1)), [areas.length])
+  const vertices = useMemo(
+    () =>
+      areas.map((area, i) => {
+        const angle = angleFor(i, areas.length)
+        const scale = (scores[area.id] ?? 1) / 10
+        return { area, x: Math.cos(angle) * 150 * scale, y: Math.sin(angle) * 150 * scale }
+      }),
+    [areas, scores],
+  )
 
   return (
     <div className="panel wheel-layout">
       <div className="wheel-wrap">
         <svg viewBox="0 0 420 420">
+          <defs>
+            <radialGradient id="wheel-fill" cx="50%" cy="50%" r="65%">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="var(--blue)" stopOpacity="0.18" />
+            </radialGradient>
+          </defs>
           <g transform="translate(210 210)">
             {grid.map((ring, i) => (
-              <polygon key={i} points={ring} fill="none" stroke="rgba(255,255,255,.12)" />
+              <polygon key={i} points={ring} fill={i === grid.length - 1 ? 'color-mix(in srgb, var(--blue) 6%, transparent)' : 'none'} stroke="var(--line)" />
             ))}
             {areas.map((area, i) => {
               const angle = angleFor(i, areas.length)
@@ -27,24 +44,27 @@ export function LifeWheelTab() {
               const y = Math.sin(angle) * 168
               return (
                 <g key={area.id} onClick={() => setSelected(area.id)} style={{ cursor: 'pointer' }}>
-                  <line x1="0" y1="0" x2={Math.cos(angle) * 150} y2={Math.sin(angle) * 150} stroke="rgba(255,255,255,.12)" />
-                  <text x={x} y={y} textAnchor="middle" fill={selected === area.id ? 'var(--accent)' : 'var(--muted)'} fontSize="12">
+                  <line x1="0" y1="0" x2={Math.cos(angle) * 150} y2={Math.sin(angle) * 150} stroke="var(--line)" />
+                  <text x={x} y={y} textAnchor="middle" fill={selected === area.id ? 'var(--accent)' : 'var(--muted)'} fontSize="12" fontWeight="700">
                     {area.name} {scores[area.id] ?? 1}
                   </text>
                 </g>
               )
             })}
-            <polygon points={points} fill="color-mix(in srgb, var(--blue) 35%, transparent)" stroke="var(--blue)" strokeWidth="2" />
+            <polygon points={points} fill="url(#wheel-fill)" stroke="var(--blue)" strokeWidth="2.5" />
+            {vertices.map((vertex) => (
+              <circle key={vertex.area.id} cx={vertex.x} cy={vertex.y} r="4.5" fill="var(--accent)" stroke="var(--bg)" strokeWidth="1.5" />
+            ))}
           </g>
         </svg>
       </div>
       <section className="card">
-        <div className="card-h"><div className="kicker">Life wheel</div></div>
+        <div className="card-h"><CardTitle icon={Radar}>Life wheel</CardTitle></div>
         {selectedArea && (
           <>
             <div className="spread">
               <strong>{selectedArea.name}</strong>
-              <span className="big" style={{ fontSize: 28 }}>{scores[selectedArea.id] ?? 1}</span>
+              <span className="wheel-score">{scores[selectedArea.id] ?? 1}</span>
             </div>
             <input
               className="slider"
@@ -71,7 +91,7 @@ export function LifeWheelTab() {
             }))
           }
         >
-          Save check-in
+          <Save size={15} /> Save check-in
         </button>
         <div className="stack" style={{ marginTop: 14 }}>
           <div className="kicker">History</div>
