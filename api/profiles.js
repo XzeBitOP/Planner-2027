@@ -5,6 +5,7 @@ import {
   cleanName,
   loadProfiles,
   newProfileId,
+  normalizeAvatar,
   publicProfile,
   saveProfiles,
   validAvatar,
@@ -34,7 +35,7 @@ export async function POST(request) {
   const profile = {
     id: newProfileId(),
     name,
-    avatar,
+    avatar: normalizeAvatar(avatar),
     salt: hashed.salt,
     hash: hashed.hash,
     legacy: false,

@@ -1,9 +1,25 @@
-const CACHE = 'planner-2027-v7'
+const CACHE = 'planner-2027-v8'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
-      cache.addAll(['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']),
+      cache.addAll([
+        '/',
+        '/index.html',
+        '/manifest.webmanifest',
+        '/icons/icon-192.png',
+        '/icons/icon-512.png',
+        '/avatars/lion.webp',
+        '/avatars/wolf.webp',
+        '/avatars/eagle.webp',
+        '/avatars/samurai.webp',
+        '/avatars/spartan.webp',
+        '/avatars/gentleman.webp',
+        '/avatars/panther.webp',
+        '/avatars/racer.webp',
+        '/avatars/peak.webp',
+        '/avatars/doctor.webp',
+      ]),
     ),
   )
   self.skipWaiting()

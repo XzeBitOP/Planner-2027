@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import App from './App'
-import { AvatarArt, AvatarPicker, type AvatarId } from './avatars'
+import { AvatarArt, AvatarPicker, normalizeAvatar, type AvatarId } from './avatars'
 import { adoptLegacyLocal, clearProfileLocal, localExistedAtBoot } from './lib/storage'
 import {
   api,
@@ -278,7 +278,7 @@ function ProfileForm({
   onDelete?: () => void
 }) {
   const [name, setName] = useState(profile?.name || '')
-  const [avatar, setAvatar] = useState<AvatarId>((profile?.avatar as AvatarId) || 'sun')
+  const [avatar, setAvatar] = useState<AvatarId>(normalizeAvatar(profile?.avatar))
   const [step, setStep] = useState<'details' | 'pin'>('details')
   const [pinMode, setPinMode] = useState<PinMode>(mode === 'add' ? 'create' : 'current')
   const [currentPin, setCurrentPin] = useState('')

@@ -8,7 +8,7 @@ import {
   verifyPin,
 } from '../_lib/auth.js'
 import { json, readBody } from '../_lib/http.js'
-import { cleanName, loadProfiles, publicProfile, saveProfiles, validAvatar } from '../_lib/profiles.js'
+import { cleanName, loadProfiles, normalizeAvatar, publicProfile, saveProfiles, validAvatar } from '../_lib/profiles.js'
 
 export async function POST(request) {
   const body = await readBody(request)
@@ -25,7 +25,7 @@ export async function POST(request) {
   }
 
   const name = body?.name == null ? profile.name : cleanName(body.name)
-  const avatar = body?.avatar == null ? profile.avatar : body.avatar
+  const avatar = body?.avatar == null ? normalizeAvatar(profile.avatar) : body.avatar
   if (!name) return json({ error: 'Add a name' }, 400)
   if (!validAvatar(avatar)) return json({ error: 'Choose an avatar' }, 400)
 
@@ -38,7 +38,7 @@ export async function POST(request) {
     hash = hashed.hash
   }
 
-  const next = { ...profile, name, avatar, salt, hash }
+  const next = { ...profile, name, avatar: normalizeAvatar(avatar), salt, hash }
   await saveProfiles(profiles.map((item) => (item.id === profile.id ? next : item)))
   await clearFailures(profile.id)
   return json({ profile: publicProfile(next) })

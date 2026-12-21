@@ -2,14 +2,31 @@ import { randomBytes } from 'node:crypto'
 import { deleteJson, readJson, writeJson } from './store.js'
 
 export const MAX_PROFILES = 5
-export const AVATARS = ['sun', 'moon', 'leaf', 'wave', 'star', 'flame', 'mountain', 'bird', 'bloom', 'orbit']
+export const AVATARS = ['lion', 'wolf', 'eagle', 'samurai', 'spartan', 'gentleman', 'panther', 'racer', 'peak', 'doctor']
+const LEGACY_AVATARS = {
+  sun: 'lion',
+  moon: 'doctor',
+  leaf: 'wolf',
+  wave: 'eagle',
+  star: 'samurai',
+  flame: 'spartan',
+  mountain: 'peak',
+  bird: 'eagle',
+  bloom: 'gentleman',
+  orbit: 'panther',
+}
 
 export function cleanName(value) {
   return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 24) : ''
 }
 
+export function normalizeAvatar(value) {
+  if (AVATARS.includes(value)) return value
+  return LEGACY_AVATARS[value] || 'lion'
+}
+
 export function validAvatar(value) {
-  return AVATARS.includes(value)
+  return AVATARS.includes(value) || Boolean(LEGACY_AVATARS[value])
 }
 
 export async function migrateLegacy() {
@@ -26,7 +43,7 @@ export async function migrateLegacy() {
   const profile = {
     id,
     name: 'Kenil',
-    avatar: 'sun',
+    avatar: 'lion',
     salt: auth.salt,
     hash: auth.hash,
     legacy: true,
@@ -54,7 +71,7 @@ export function publicProfile(profile) {
   return {
     id: profile.id,
     name: profile.name,
-    avatar: profile.avatar,
+    avatar: normalizeAvatar(profile.avatar),
     legacy: Boolean(profile.legacy),
   }
 }
