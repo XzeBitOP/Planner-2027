@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
   CalendarRange,
@@ -13,6 +13,7 @@ import { startGyro } from './lib/gyro'
 import { usePlanner } from './store'
 import { useSync } from './SyncProvider'
 import { AvatarArt } from './avatars'
+import { GlassStage } from './GlassStage'
 import type { ProfileSummary } from './lib/syncClient'
 import { TodayTab } from './tabs/TodayTab'
 import { WeekTab } from './tabs/WeekTab'
@@ -32,8 +33,22 @@ export default function App({ profile, onSwitchProfile }: { profile: ProfileSumm
   const [tab, setTab] = useState<TabId>('today')
   const { state } = usePlanner()
   const { status } = useSync()
+  const dockRef = useRef<HTMLElement>(null)
 
   useEffect(() => startGyro(state.settings.gyro), [state.settings.gyro])
+
+  useLayoutEffect(() => {
+    const dock = dockRef.current
+    const active = dock?.querySelector<HTMLElement>('.dock-tab.active')
+    if (!dock || !active) return
+    const place = () => {
+      dock.style.setProperty('--dock-x', `${active.offsetLeft}px`)
+      dock.style.setProperty('--dock-w', `${active.offsetWidth}px`)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [tab])
 
   useEffect(() => {
     const goFull = () => {
@@ -48,33 +63,14 @@ export default function App({ profile, onSwitchProfile }: { profile: ProfileSumm
 
   return (
     <div className="app">
-      <div className="aurora" aria-hidden="true">
-        <span className="blob blob-a" />
-        <span className="blob blob-b" />
-        <span className="blob blob-c" />
-      </div>
+      <GlassStage />
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">
             <CalendarDays size={15} strokeWidth={2.2} />
           </span>
-          2027 PLANNER
+          2027 Planner
         </div>
-        <nav className="tabs">
-          {TABS.map((item) => {
-            const Icon = item.icon
-            return (
-              <button
-                key={item.id}
-                className={`tab ${tab === item.id ? 'active' : ''}`}
-                onClick={() => setTab(item.id)}
-              >
-                <Icon size={15} strokeWidth={2.1} />
-                {item.label}
-              </button>
-            )
-          })}
-        </nav>
         <span className={`sync-dot ${status}`} title={status === 'synced' ? 'Synced' : status === 'syncing' ? 'Syncing' : 'Offline'} />
         <button className="profile-switch" aria-label={`Switch profile, ${profile.name}`} title="Switch profile" onClick={onSwitchProfile}>
           <AvatarArt id={profile.avatar} />
@@ -100,6 +96,22 @@ export default function App({ profile, onSwitchProfile }: { profile: ProfileSumm
           {tab === 'settings' && <SettingsTab />}
         </div>
       </main>
+      <nav className="dock" ref={dockRef} aria-label="Planner">
+        <span className="dock-indicator" aria-hidden="true" />
+        {TABS.map((item) => {
+          const Icon = item.icon
+          return (
+            <button
+              key={item.id}
+              className={`dock-tab ${tab === item.id ? 'active' : ''}`}
+              onClick={() => setTab(item.id)}
+            >
+              <Icon size={16} strokeWidth={2.1} />
+              {item.label}
+            </button>
+          )
+        })}
+      </nav>
     </div>
   )
 }

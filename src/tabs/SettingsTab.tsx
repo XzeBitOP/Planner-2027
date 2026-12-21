@@ -19,6 +19,7 @@ import { useSync } from '../SyncProvider'
 import { api, type AuthStatus } from '../lib/syncClient'
 import { CardTitle } from '../ui'
 import { ACCENTS, createDefaultState, widgetLabel } from '../lib/defaults'
+import { readGlassMode, readWallpaper, WALLPAPERS, writeGlassMode, writeWallpaper, type GlassMode, type WallpaperId } from '../lib/glass'
 import { exportState, importState } from '../lib/storage'
 import { uid } from '../lib/ids'
 import type { ColumnId, CustomTracker, MindNode, PlannerState, TrackerKind } from '../types'
@@ -31,6 +32,8 @@ export function SettingsTab() {
   const [confirmPin, setConfirmPin] = useState('')
   const [pinMessage, setPinMessage] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  const [wallpaper, setWallpaper] = useState<WallpaperId>(() => readWallpaper())
+  const [glassMode, setGlassMode] = useState<GlassMode>(() => readGlassMode())
   const [habitName, setHabitName] = useState('')
   const [streakName, setStreakName] = useState('')
   const [areaName, setAreaName] = useState('')
@@ -87,13 +90,53 @@ export function SettingsTab() {
             />
           ))}
         </div>
+        <p className="muted" style={{ marginTop: 14 }}>Wallpaper</p>
+        <div className="wallpaper-row">
+          {WALLPAPERS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`wallpaper-swatch ${wallpaper === item.id ? 'on' : ''}`}
+              data-wallpaper-preview={item.id}
+              onClick={() => {
+                writeWallpaper(item.id)
+                setWallpaper(item.id)
+              }}
+            >
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="muted" style={{ marginTop: 14 }}>Glass</p>
+        <div className="seg-control" role="group" aria-label="Glass quality">
+          {([
+            ['auto', 'Auto'],
+            ['full', 'Full'],
+            ['reduced', 'Reduced'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={glassMode === id ? 'on' : ''}
+              onClick={() => {
+                writeGlassMode(id)
+                setGlassMode(id)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Auto turns off blur and freezes the wallpaper if this device is low-end or the first seconds of animation drop below about 42 fps. Wallpaper and glass stay on this device.
+        </p>
         <label className="row" style={{ marginTop: 12 }}>
           <input
             type="checkbox"
             checked={state.settings.gyro}
             onChange={(e) => patchSettings(setState, { gyro: e.target.checked })}
           />
-          Gyroscope card tilt
+          Gyroscope glass highlights
         </label>
       </section>
 

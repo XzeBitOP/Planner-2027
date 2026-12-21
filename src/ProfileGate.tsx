@@ -10,6 +10,7 @@ import {
   type AuthStatus,
   type ProfileSummary,
 } from './lib/syncClient'
+import { GlassStage } from './GlassStage'
 import { PlannerProvider } from './store'
 import { SyncProvider } from './SyncProvider'
 
@@ -128,11 +129,7 @@ export function ProfileGate() {
 
   return (
     <div className="app">
-      <div className="aurora" aria-hidden="true">
-        <span className="blob blob-a" />
-        <span className="blob blob-b" />
-        <span className="blob blob-c" />
-      </div>
+      <GlassStage />
       {screen === 'loading' && (
         <div className="who-screen">
           <p className="kicker">2027 PLANNER</p>

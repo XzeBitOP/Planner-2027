@@ -106,5 +106,5 @@ export function applyTheme(state: PlannerState): void {
   root.dataset.theme = state.settings.theme
   root.style.setProperty('--accent', state.settings.accent)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', state.settings.theme === 'dark' ? '#07080F' : '#F3EFE6')
+  if (meta) meta.setAttribute('content', state.settings.theme === 'dark' ? '#120e16' : '#f4efe6')
 }
