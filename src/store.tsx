@@ -1,0 +1,38 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { PlannerState } from './types'
+import { applyTheme } from './lib/stats'
+import { loadState, saveState } from './lib/storage'
+
+type Store = {
+  state: PlannerState
+  setState: (updater: (prev: PlannerState) => PlannerState) => void
+  replace: (next: PlannerState) => void
+}
+
+const PlannerContext = createContext<Store | null>(null)
+
+export function PlannerProvider({ children }: { children: ReactNode }) {
+  const [state, setLocal] = useState<PlannerState>(() => loadState())
+
+  useEffect(() => {
+    saveState(state)
+    applyTheme(state)
+  }, [state])
+
+  const value = useMemo<Store>(
+    () => ({
+      state,
+      setState: (updater) => setLocal((prev) => updater(prev)),
+      replace: (next) => setLocal(next),
+    }),
+    [state],
+  )
+
+  return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>
+}
+
+export function usePlanner(): Store {
+  const ctx = useContext(PlannerContext)
+  if (!ctx) throw new Error('PlannerProvider missing')
+  return ctx
+}
