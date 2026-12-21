@@ -92,6 +92,11 @@ export function createDefaultState(): PlannerState {
       morningStart: 5 * 60,
       afternoonStart: 12 * 60,
       eveningStart: 17 * 60,
+      voiceSpeak: true,
+      voiceStyle: 'short',
+      voiceListenMode: 'device',
+      voiceAnswerModel: 'google/gemma-4-31b-it:free',
+      voiceTranscribeModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     },
     widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })),
     habits: [
@@ -147,6 +152,7 @@ export function createDefaultState(): PlannerState {
     visionAccent: 'enjoy',
     energy: {},
     energyNotes: {},
+    voiceHistory: [],
   }
 }
 
@@ -181,11 +187,17 @@ export function ensureWidgets(state: PlannerState): PlannerState {
     visionAccent: typeof state.visionAccent === 'string' ? state.visionAccent : 'enjoy',
     energy: state.energy ?? {},
     energyNotes: state.energyNotes ?? {},
+    voiceHistory: Array.isArray(state.voiceHistory) ? state.voiceHistory.slice(-10) : [],
     settings: {
       ...state.settings,
       morningStart: state.settings.morningStart ?? 5 * 60,
       afternoonStart: state.settings.afternoonStart ?? 12 * 60,
       eveningStart: state.settings.eveningStart ?? 17 * 60,
+      voiceSpeak: state.settings.voiceSpeak ?? true,
+      voiceStyle: state.settings.voiceStyle === 'full' ? 'full' : 'short',
+      voiceListenMode: state.settings.voiceListenMode === 'cloud' || state.settings.voiceListenMode === 'keyboard' ? state.settings.voiceListenMode : 'device',
+      voiceAnswerModel: state.settings.voiceAnswerModel || 'google/gemma-4-31b-it:free',
+      voiceTranscribeModel: state.settings.voiceTranscribeModel || 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
     },
     widgets: next.filter((w) => !w.id.startsWith('tracker:') || state.trackers.some((t) => `tracker:${t.id}` === w.id)),
   }

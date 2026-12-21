@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PlannerState } from './types'
 import { applyTheme } from './lib/stats'
-import { loadState, saveState } from './lib/storage'
+import { loadState, migrateState, saveState } from './lib/storage'
 
 type Store = {
   state: PlannerState
@@ -23,7 +23,7 @@ export function PlannerProvider({ profileId, children }: { profileId: string; ch
     () => ({
       state,
       setState: (updater) => setLocal((prev) => updater(prev)),
-      replace: (next) => setLocal(next),
+      replace: (next) => setLocal(migrateState(next)),
     }),
     [state],
   )

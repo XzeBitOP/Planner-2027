@@ -4,6 +4,9 @@ export type ColumnId = 'left' | 'center' | 'right'
 export type TrackerKind = 'counter' | 'check' | 'number'
 export type StreakMark = 'kept' | 'slipped'
 
+export type VoiceStyle = 'short' | 'full'
+export type VoiceListenMode = 'device' | 'keyboard' | 'cloud'
+
 export type Settings = {
   name: string
   waterGoal: number
@@ -18,6 +21,18 @@ export type Settings = {
   morningStart: number
   afternoonStart: number
   eveningStart: number
+  voiceSpeak: boolean
+  voiceStyle: VoiceStyle
+  voiceListenMode: VoiceListenMode
+  voiceAnswerModel: string
+  voiceTranscribeModel: string
+}
+
+export type VoiceTurn = {
+  id: string
+  at: number
+  question: string
+  answer: string
 }
 
 export type TodayWidget = {
@@ -123,6 +138,7 @@ export type PlannerState = {
   visionAccent: string
   energy: Record<string, number>
   energyNotes: Record<string, string>
+  voiceHistory: VoiceTurn[]
 }
 
 export type ParsedChip = {

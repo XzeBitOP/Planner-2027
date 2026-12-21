@@ -13,6 +13,8 @@ const routes = {
   'POST /api/profiles/delete': () => import('../api/profiles/delete.js'),
   'GET /api/sync': () => import('../api/sync.js'),
   'PUT /api/sync': () => import('../api/sync.js'),
+  'GET /api/assistant': () => import('../api/assistant.js'),
+  'POST /api/assistant': () => import('../api/assistant.js'),
 }
 
 const server = http.createServer(async (req, res) => {

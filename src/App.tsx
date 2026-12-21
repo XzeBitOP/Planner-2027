@@ -20,6 +20,7 @@ import { WeekTab } from './tabs/WeekTab'
 import { FocusTab } from './tabs/FocusTab'
 import { LifeWheelTab } from './tabs/LifeWheelTab'
 import { SettingsTab } from './tabs/SettingsTab'
+import { VoiceAssistant } from './VoiceAssistant'
 
 const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
   { id: 'today', label: 'Today', icon: SunMedium },
@@ -112,6 +113,7 @@ export default function App({ profile, onSwitchProfile }: { profile: ProfileSumm
           )
         })}
       </nav>
+      <VoiceAssistant />
     </div>
   )
 }

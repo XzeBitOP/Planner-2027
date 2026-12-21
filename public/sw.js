@@ -1,4 +1,4 @@
-const CACHE = 'planner-2027-v8'
+const CACHE = 'planner-2027-v9'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

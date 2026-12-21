@@ -13,6 +13,7 @@ import {
   UserRound,
   LayoutGrid,
   Cloud,
+  Mic,
 } from 'lucide-react'
 import { usePlanner } from '../store'
 import { useSync } from '../SyncProvider'
@@ -39,6 +40,7 @@ export function SettingsTab() {
   const [areaName, setAreaName] = useState('')
   const [goalParent, setGoalParent] = useState(state.mind.find((n) => n.parentId === null)?.id ?? 'root')
   const [goalName, setGoalName] = useState('')
+  const [voiceTest, setVoiceTest] = useState('')
   const [tracker, setTracker] = useState({ name: '', kind: 'counter' as TrackerKind, unit: '', goal: '1', step: '1' })
   const root = state.mind.find((node) => node.parentId === null)
 
@@ -138,6 +140,95 @@ export function SettingsTab() {
           />
           Gyroscope glass highlights
         </label>
+      </section>
+
+      <section className="card wide">
+        <CardTitle icon={Mic}>Voice assistant</CardTitle>
+        <label className="row" style={{ marginTop: 12 }}>
+          <input
+            type="checkbox"
+            checked={state.settings.voiceSpeak}
+            onChange={(e) => patchSettings(setState, { voiceSpeak: e.target.checked })}
+          />
+          Speak answers aloud
+        </label>
+        <p className="muted" style={{ marginTop: 12 }}>Answer style</p>
+        <div className="seg-control" role="group" aria-label="Answer style">
+          {([
+            ['short', 'Short'],
+            ['full', 'Fuller'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={state.settings.voiceStyle === id ? 'on' : ''}
+              onClick={() => patchSettings(setState, { voiceStyle: id })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted" style={{ marginTop: 12 }}>Listening</p>
+        <div className="seg-control" role="group" aria-label="Listening mode">
+          {([
+            ['device', 'On-device'],
+            ['keyboard', 'Keyboard'],
+            ['cloud', 'Voice upload'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={state.settings.voiceListenMode === id ? 'on' : ''}
+              onClick={() => patchSettings(setState, { voiceListenMode: id })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="muted" style={{ marginTop: 8 }}>
+          On-device uses the browser speech recognizer. If that is missing, as in Fully Kiosk, the mic opens keyboard dictation so Gboard voice typing can fill the question. Voice upload stays optional and needs OpenRouter audio credit.
+        </p>
+        <label className="stack" style={{ marginTop: 12 }}>
+          Answer model
+          <input className="field" value={state.settings.voiceAnswerModel || 'google/gemma-4-31b-it:free'} onChange={(e) => patchSettings(setState, { voiceAnswerModel: e.target.value })} />
+        </label>
+        <label className="stack" style={{ marginTop: 10 }}>
+          Voice upload model
+          <input className="field" value={state.settings.voiceTranscribeModel || 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free'} onChange={(e) => patchSettings(setState, { voiceTranscribeModel: e.target.value })} />
+        </label>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Default upload model is nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free. Voxtral remains available as mistralai/voxtral-small-24b-2507. Answers try google/gemma-4-31b-it:free, then the paid Gemma model. The OpenRouter key stays on the server.
+        </p>
+        <button
+          className="solid"
+          style={{ marginTop: 12 }}
+          type="button"
+          onClick={async () => {
+            setVoiceTest('Checking…')
+            try {
+              const status = await api<{ configured?: boolean; error?: string }>('/api/assistant')
+              if (!status.data.configured) {
+                setVoiceTest('Assistant not set up yet')
+                return
+              }
+              const result = await api<{ answer?: string; error?: string }>('/api/assistant', {
+                method: 'POST',
+                body: JSON.stringify({
+                  text: 'Say in one short sentence that the planner voice assistant is ready.',
+                  style: 'short',
+                  answerModel: state.settings.voiceAnswerModel,
+                  transcribeModel: state.settings.voiceTranscribeModel,
+                }),
+              })
+              setVoiceTest(result.data.answer || result.data.error || 'The assistant did not answer.')
+            } catch {
+              setVoiceTest('Could not reach the assistant.')
+            }
+          }}
+        >
+          Test assistant
+        </button>
+        {voiceTest && <p className="muted" style={{ marginTop: 8 }}>{voiceTest}</p>}
       </section>
 
       <section className="card">
