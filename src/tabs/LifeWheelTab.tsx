@@ -4,6 +4,9 @@ import { usePlanner } from '../store'
 import { toKey } from '../lib/dates'
 import { uid } from '../lib/ids'
 import { CardTitle } from '../ui'
+import { wheelPercent } from '../lib/yearStats'
+
+const PASTELS = ['#f0b7c4', '#f0d08a', '#9fd4c2', '#9eb8f0', '#c9b6f2', '#f0c2a0']
 
 export function LifeWheelTab() {
   const { state, setState } = usePlanner()
@@ -12,49 +15,57 @@ export function LifeWheelTab() {
   const scores = state.wheelScores
   const selectedArea = areas.find((area) => area.id === selected) ?? areas[0]
 
-  const points = useMemo(() => polygon(areas.length, 150, (i) => (scores[areas[i]?.id ?? ''] ?? 1) / 10), [areas, scores])
-  const grid = useMemo(() => [0.25, 0.5, 0.75, 1].map((scale) => polygon(areas.length, 150 * scale, () => 1)), [areas.length])
-  const vertices = useMemo(
-    () =>
-      areas.map((area, i) => {
-        const angle = angleFor(i, areas.length)
-        const scale = (scores[area.id] ?? 1) / 10
-        return { area, x: Math.cos(angle) * 150 * scale, y: Math.sin(angle) * 150 * scale }
-      }),
-    [areas, scores],
+  const percents = useMemo(
+    () => Object.fromEntries(areas.map((area) => [area.id, wheelPercent(state, area)])),
+    [areas, state],
   )
+  const grid = useMemo(() => [0.25, 0.5, 0.75, 1].map((scale) => polygon(areas.length, 150 * scale, () => 1)), [areas.length])
 
   return (
     <div className="panel wheel-layout">
       <div className="wheel-wrap">
         <svg viewBox="0 0 420 420">
           <defs>
-            <radialGradient id="wheel-fill" cx="50%" cy="50%" r="65%">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.55" />
-              <stop offset="100%" stopColor="var(--blue)" stopOpacity="0.18" />
-            </radialGradient>
+            <filter id="wheel-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
           <g transform="translate(210 210)">
             {grid.map((ring, i) => (
-              <polygon key={i} points={ring} fill={i === grid.length - 1 ? 'color-mix(in srgb, var(--blue) 6%, transparent)' : 'none'} stroke="var(--line)" />
+              <polygon key={i} points={ring} fill="none" stroke="var(--line)" />
             ))}
             {areas.map((area, i) => {
+              const start = angleFor(i, areas.length) - Math.PI / Math.max(areas.length, 1)
+              const end = angleFor(i, areas.length) + Math.PI / Math.max(areas.length, 1)
+              const radius = 18 + ((percents[area.id]?.percent ?? 0) / 100) * 132
+              return (
+                <path
+                  key={`w-${area.id}`}
+                  d={wedge(start, end, radius)}
+                  fill={PASTELS[i % PASTELS.length]}
+                  opacity={selected === area.id ? 0.92 : 0.72}
+                  filter="url(#wheel-glow)"
+                  onClick={() => setSelected(area.id)}
+                  style={{ cursor: 'pointer' }}
+                />
+              )
+            })}
+            {areas.map((area, i) => {
               const angle = angleFor(i, areas.length)
-              const x = Math.cos(angle) * 168
-              const y = Math.sin(angle) * 168
+              const x = Math.cos(angle) * 172
+              const y = Math.sin(angle) * 172
               return (
                 <g key={area.id} onClick={() => setSelected(area.id)} style={{ cursor: 'pointer' }}>
-                  <line x1="0" y1="0" x2={Math.cos(angle) * 150} y2={Math.sin(angle) * 150} stroke="var(--line)" />
                   <text x={x} y={y} textAnchor="middle" fill={selected === area.id ? 'var(--accent)' : 'var(--muted)'} fontSize="12" fontWeight="700">
-                    {area.name} {scores[area.id] ?? 1}
+                    {area.name} {Math.round(percents[area.id]?.percent ?? 0)}%
                   </text>
                 </g>
               )
             })}
-            <polygon points={points} fill="url(#wheel-fill)" stroke="var(--blue)" strokeWidth="2.5" />
-            {vertices.map((vertex) => (
-              <circle key={vertex.area.id} cx={vertex.x} cy={vertex.y} r="4.5" fill="var(--accent)" stroke="var(--bg)" strokeWidth="1.5" />
-            ))}
           </g>
         </svg>
       </div>
@@ -64,7 +75,10 @@ export function LifeWheelTab() {
           <>
             <div className="spread">
               <strong>{selectedArea.name}</strong>
-              <span className="wheel-score">{scores[selectedArea.id] ?? 1}</span>
+              <span className="wheel-score">{Math.round(percents[selectedArea.id]?.percent ?? 0)}%</span>
+            </div>
+            <div className="muted" style={{ marginTop: 6 }}>
+              {percents[selectedArea.id]?.source === 'goals' ? 'From yearly goals' : 'From the check-in score'}
             </div>
             <input
               className="slider"
@@ -114,6 +128,14 @@ export function LifeWheelTab() {
 
 function angleFor(index: number, count: number): number {
   return -Math.PI / 2 + (index / Math.max(count, 1)) * Math.PI * 2
+}
+
+function wedge(start: number, end: number, radius: number): string {
+  const x1 = Math.cos(start) * radius
+  const y1 = Math.sin(start) * radius
+  const x2 = Math.cos(end) * radius
+  const y2 = Math.sin(end) * radius
+  return `M 0 0 L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`
 }
 
 function polygon(count: number, radius: number, scaleAt: (index: number) => number): string {

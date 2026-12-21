@@ -15,6 +15,9 @@ export type Settings = {
   theme: ThemeMode
   accent: string
   gyro: boolean
+  morningStart: number
+  afternoonStart: number
+  eveningStart: number
 }
 
 export type TodayWidget = {
@@ -116,6 +119,10 @@ export type PlannerState = {
   trackerLogs: Record<string, Record<string, number>>
   goalAreas: GoalArea[]
   goals: YearGoal[]
+  vision: string
+  visionAccent: string
+  energy: Record<string, number>
+  energyNotes: Record<string, string>
 }
 
 export type ParsedChip = {

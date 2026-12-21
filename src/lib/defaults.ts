@@ -23,7 +23,10 @@ export const DEFAULT_WIDGETS: TodayWidget[] = [
   { id: 'reading', visible: true, column: 'right' },
   { id: 'journal', visible: true, column: 'right' },
   { id: 'streaks', visible: true, column: 'right' },
-  { id: 'goals', visible: true, column: 'left' },
+  { id: 'goals', visible: true, column: 'right' },
+  { id: 'vision', visible: true, column: 'left' },
+  { id: 'numbers', visible: true, column: 'center' },
+  { id: 'energy', visible: true, column: 'center' },
 ]
 
 export const WIDGET_LABELS: Record<string, string> = {
@@ -38,7 +41,10 @@ export const WIDGET_LABELS: Record<string, string> = {
   reading: 'Reading',
   journal: 'One line a day',
   streaks: 'Streaks',
-  goals: '2027 goals',
+  goals: 'Goals of the year',
+  vision: 'Vision',
+  numbers: '2027 in numbers',
+  energy: 'Energy',
 }
 
 export const DEFAULT_GOAL_AREAS = [
@@ -83,6 +89,9 @@ export function createDefaultState(): PlannerState {
       theme: 'dark',
       accent: '#E4C15A',
       gyro: true,
+      morningStart: 5 * 60,
+      afternoonStart: 12 * 60,
+      eveningStart: 17 * 60,
     },
     widgets: DEFAULT_WIDGETS.map((w) => ({ ...w })),
     habits: [
@@ -134,6 +143,10 @@ export function createDefaultState(): PlannerState {
     trackerLogs: {},
     goalAreas: DEFAULT_GOAL_AREAS.map((area) => ({ ...area })),
     goals: [],
+    vision: 'I deserve to enjoy the life I am building',
+    visionAccent: 'enjoy',
+    energy: {},
+    energyNotes: {},
   }
 }
 
@@ -164,6 +177,16 @@ export function ensureWidgets(state: PlannerState): PlannerState {
     ...state,
     goalAreas: areas,
     goals,
+    vision: typeof state.vision === 'string' ? state.vision : 'I deserve to enjoy the life I am building',
+    visionAccent: typeof state.visionAccent === 'string' ? state.visionAccent : 'enjoy',
+    energy: state.energy ?? {},
+    energyNotes: state.energyNotes ?? {},
+    settings: {
+      ...state.settings,
+      morningStart: state.settings.morningStart ?? 5 * 60,
+      afternoonStart: state.settings.afternoonStart ?? 12 * 60,
+      eveningStart: state.settings.eveningStart ?? 17 * 60,
+    },
     widgets: next.filter((w) => !w.id.startsWith('tracker:') || state.trackers.some((t) => `tracker:${t.id}` === w.id)),
   }
 }

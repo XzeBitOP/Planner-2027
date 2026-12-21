@@ -33,7 +33,9 @@ import {
 import { sunsetLabel } from '../lib/sunset'
 import { formatChip, parseBrainDump, parsePlanLine } from '../lib/parse'
 import { habitDoneCount, readingWeek, streakStats } from '../lib/stats'
-import { averagePercent, goalCaption, goalPercent, paceFor, yearElapsed } from '../lib/goals'
+import { averagePercent, paceFor, yearElapsed } from '../lib/goals'
+import { DAYPARTS, daypartFor, energyMessage, groupPlan, minutesNow } from '../lib/dayparts'
+import { areaProgress, yearNumbers } from '../lib/yearStats'
 import { uid } from '../lib/ids'
 import { CardTitle, Ring } from '../ui'
 import type { ColumnId, CustomTracker, ParsedChip, PlannerState } from '../types'
@@ -80,6 +82,9 @@ function Widget({ id, now, state }: { id: string; now: Date; state: PlannerState
   if (id === 'journal') return <JournalCard now={now} />
   if (id === 'streaks') return <StreaksCard now={now} />
   if (id === 'goals') return <GoalsCard now={now} />
+  if (id === 'vision') return <VisionCard />
+  if (id === 'numbers') return <NumbersCard />
+  if (id === 'energy') return <EnergyCard now={now} />
   if (id.startsWith('tracker:')) {
     const tracker = state.trackers.find((item) => item.id === id.slice(8))
     return tracker ? <TrackerCard tracker={tracker} now={now} /> : null
@@ -132,6 +137,8 @@ function PlanCard({ now }: { now: Date }) {
     .filter((item) => item.date === today)
     .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'))
   const done = items.filter((item) => item.done).length
+  const groups = groupPlan(items, state.settings)
+  const currentPart = daypartFor(minutesNow(now), state.settings)
 
   const add = () => {
     const line = text.trim()
@@ -151,32 +158,26 @@ function PlanCard({ now }: { now: Date }) {
         <div className="muted">{done} of {items.length}</div>
       </div>
       <div className="stack">
-        {items.length === 0 && <div className="muted">Nothing timed yet.</div>}
-        {items.map((item) => (
-          <div className={`item ${item.done ? 'done' : ''}`} key={item.id}>
-            <button
-              className={`check ${item.done ? 'on' : ''}`}
-              onClick={() =>
-                setState((prev) => ({
-                  ...prev,
-                  plan: prev.plan.map((row) => (row.id === item.id ? { ...row, done: !row.done } : row)),
-                }))
-              }
-            >
-              {item.done ? <Check size={14} strokeWidth={3} /> : ''}
-            </button>
-            <div style={{ flex: 1 }}>
-              <div className="item-title">{item.title}</div>
-              <div className="muted">{item.time ? minutesToLabel(clock(item.time)) : 'Anytime'}</div>
+        {DAYPARTS.map((part) => (
+          <div className="daypart" key={part.id}>
+            <div className="spread">
+              <div className="kicker">{part.label}</div>
+              {currentPart === part.id && <span className="now-pill">NOW</span>}
             </div>
-            <button
-              className="ghost"
-              onClick={() => setState((prev) => ({ ...prev, plan: prev.plan.filter((row) => row.id !== item.id) }))}
-            >
-              <X size={16} />
-            </button>
+            {groups[part.id].length === 0 && <div className="muted">Nothing here yet.</div>}
+            {groups[part.id].map((item) => (
+              <PlanRow key={item.id} item={item} />
+            ))}
           </div>
         ))}
+        {groups.anytime.length > 0 && (
+          <div className="daypart">
+            <div className="kicker">Anytime</div>
+            {groups.anytime.map((item) => (
+              <PlanRow key={item.id} item={item} />
+            ))}
+          </div>
+        )}
       </div>
       <form
         className="row"
@@ -201,6 +202,35 @@ function PlanCard({ now }: { now: Date }) {
 function clock(value: string): number {
   const [h, m] = value.split(':').map(Number)
   return (h ?? 0) * 60 + (m ?? 0)
+}
+
+function PlanRow({ item }: { item: { id: string; title: string; time: string | null; done: boolean } }) {
+  const { setState } = usePlanner()
+  return (
+    <div className={`item ${item.done ? 'done' : ''}`}>
+      <button
+        className={`check ${item.done ? 'on' : ''}`}
+        onClick={() =>
+          setState((prev) => ({
+            ...prev,
+            plan: prev.plan.map((row) => (row.id === item.id ? { ...row, done: !row.done } : row)),
+          }))
+        }
+      >
+        {item.done ? <Check size={14} strokeWidth={3} /> : ''}
+      </button>
+      <div style={{ flex: 1 }}>
+        <div className="item-title">{item.title}</div>
+        <div className="muted">{item.time ? minutesToLabel(clock(item.time)) : 'Anytime'}</div>
+      </div>
+      <button
+        className="ghost"
+        onClick={() => setState((prev) => ({ ...prev, plan: prev.plan.filter((row) => row.id !== item.id) }))}
+      >
+        <X size={16} />
+      </button>
+    </div>
+  )
 }
 
 function ListCard() {
@@ -484,37 +514,139 @@ function GoalsCard({ now }: { now: Date }) {
   const elapsed = yearElapsed(now)
   const average = averagePercent(state.goals)
   const pace = paceFor(average, elapsed)
-  const preview = state.goals.slice(0, 3)
+  const areas = areaProgress(state)
   return (
     <section className="card">
       <div className="card-h">
-        <CardTitle icon={Target}>2027 goals</CardTitle>
-        <span className={`pace ${pace}`}>{pace === 'on-track' ? 'On track' : 'Behind'}</span>
+        <CardTitle icon={Target}>Goals of the year</CardTitle>
+        <span className={`pace ${pace}`}>{Math.round(average)}%</span>
       </div>
-      <div className="spread">
-        <div>
-          <div className="big">{Math.round(average)}<span className="muted" style={{ fontSize: 18 }}>%</span></div>
-          <div className="muted">{Math.round(elapsed * 100)}% of 2027 passed</div>
-        </div>
-        <div className="ring-wrap">
-          <Ring value={average} max={100} tone="accent" />
-        </div>
-      </div>
-      <div className="goal-mini-list">
-        {preview.length === 0 && <div className="muted">Add yearly goals on the 2027 tab.</div>}
-        {preview.map((goal) => {
-          const percent = goalPercent(goal)
-          return (
-            <div className="goal-mini" key={goal.id}>
-              <div className="spread">
-                <span>{goal.title}</span>
-                <span className="muted">{Math.round(percent)}%</span>
-              </div>
-              <div className="goal-bar"><span style={{ width: `${percent}%` }} /></div>
-              <div className="muted">{goalCaption(goal)}</div>
+      <div className="muted" style={{ marginBottom: 8 }}>{Math.round(elapsed * 100)}% of 2027 passed</div>
+      <div className="area-goal-list">
+        {areas.map((row) => (
+          <div className="area-goal" key={row.area.id}>
+            <div className="spread">
+              <span>{row.area.name}</span>
+              <span className="muted">{Math.round(row.percent)}% · {row.count} goal{row.count === 1 ? '' : 's'}</span>
             </div>
-          )
-        })}
+            <div className="goal-bar"><span style={{ width: `${row.percent}%` }} /></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function VisionCard() {
+  const { state, setState } = usePlanner()
+  const accent = state.visionAccent.trim()
+  const parts = accent && state.vision.toLowerCase().includes(accent.toLowerCase())
+    ? splitAccent(state.vision, accent)
+    : [state.vision]
+  return (
+    <section className="card vision-card">
+      <CardTitle icon={Sparkles}>Vision</CardTitle>
+      <p className="vision-line">
+        {parts.length === 3 ? (
+          <>
+            {parts[0]}
+            <em>{parts[1]}</em>
+            {parts[2]}
+          </>
+        ) : state.vision}
+      </p>
+      <input
+        className="field"
+        aria-label="Vision text"
+        value={state.vision}
+        onChange={(e) => setState((prev) => ({ ...prev, vision: e.target.value }))}
+      />
+      <input
+        className="field"
+        style={{ marginTop: 8 }}
+        aria-label="Italic accent word"
+        placeholder="Italic word"
+        value={state.visionAccent}
+        onChange={(e) => setState((prev) => ({ ...prev, visionAccent: e.target.value }))}
+      />
+    </section>
+  )
+}
+
+function splitAccent(text: string, accent: string): string[] {
+  const index = text.toLowerCase().indexOf(accent.toLowerCase())
+  if (index < 0) return [text]
+  return [text.slice(0, index), text.slice(index, index + accent.length), text.slice(index + accent.length)]
+}
+
+function NumbersCard() {
+  const { state } = usePlanner()
+  const numbers = yearNumbers(state)
+  const tiles = [
+    { label: 'Tasks done', value: String(numbers.tasksDone) },
+    { label: 'Goals reached', value: String(numbers.goalsReached) },
+    { label: 'Money saved', value: `₹${numbers.moneySaved.toLocaleString('en-IN')}` },
+    { label: 'Books read', value: String(numbers.booksRead) },
+  ]
+  return (
+    <section className="card">
+      <CardTitle icon={Target}>2027 in numbers</CardTitle>
+      <div className="number-grid">
+        {tiles.map((tile) => (
+          <div className="number-tile" key={tile.label}>
+            <div className="stat-value">{tile.value}</div>
+            <div className="muted">{tile.label}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function EnergyCard({ now }: { now: Date }) {
+  const { state, setState } = usePlanner()
+  const key = toKey(now)
+  const value = state.energy[key] ?? 50
+  const note = state.energyNotes[key] ?? energyMessage(value)
+  const days = lastNDays(now, 7)
+  return (
+    <section className="card">
+      <div className="card-h">
+        <CardTitle icon={Sparkles}>Energy</CardTitle>
+        <div className="muted">{value}%</div>
+      </div>
+      <input
+        className="slider"
+        type="range"
+        min={0}
+        max={100}
+        value={value}
+        aria-label="Energy check-in"
+        onChange={(e) => {
+          const next = Number(e.target.value)
+          setState((prev) => ({
+            ...prev,
+            energy: { ...prev.energy, [key]: next },
+            energyNotes: { ...prev.energyNotes, [key]: prev.energyNotes[key] || energyMessage(next) },
+          }))
+        }}
+      />
+      <input
+        className="field"
+        style={{ marginTop: 8 }}
+        aria-label="Energy message"
+        value={note}
+        onChange={(e) => setState((prev) => ({ ...prev, energyNotes: { ...prev.energyNotes, [key]: e.target.value } }))}
+      />
+      <div className="bars" style={{ marginTop: 10 }}>
+        {days.map((day) => (
+          <div
+            key={day}
+            className={`bar ${day === key ? 'today' : ''}`}
+            style={{ height: `${Math.max(8, state.energy[day] ?? 0)}%` }}
+            title={`${day}: ${state.energy[day] ?? 0}%`}
+          />
+        ))}
       </div>
     </section>
   )

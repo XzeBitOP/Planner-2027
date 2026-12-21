@@ -56,6 +56,9 @@ export function SettingsTab() {
           <NumberField label="Water goal" value={state.settings.waterGoal} onChange={(waterGoal) => patchSettings(setState, { waterGoal })} />
           <NumberField label="Sleep goal (hours)" value={state.settings.sleepGoal} step={0.5} onChange={(sleepGoal) => patchSettings(setState, { sleepGoal })} />
           <NumberField label="Reading daily goal" value={state.settings.readingDailyGoal} onChange={(readingDailyGoal) => patchSettings(setState, { readingDailyGoal })} />
+          <TimeField label="Morning starts" value={state.settings.morningStart} onChange={(morningStart) => patchSettings(setState, { morningStart })} />
+          <TimeField label="Afternoon starts" value={state.settings.afternoonStart} onChange={(afternoonStart) => patchSettings(setState, { afternoonStart })} />
+          <TimeField label="Evening starts" value={state.settings.eveningStart} onChange={(eveningStart) => patchSettings(setState, { eveningStart })} />
         </div>
       </section>
 
@@ -323,6 +326,25 @@ export function SettingsTab() {
 
 function patchSettings(setState: (updater: (prev: PlannerState) => PlannerState) => void, patch: Partial<PlannerState['settings']>) {
   setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
+}
+
+function TimeField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const hours = String(Math.floor(value / 60)).padStart(2, '0')
+  const minutes = String(value % 60).padStart(2, '0')
+  return (
+    <label className="stack">
+      {label}
+      <input
+        className="field"
+        type="time"
+        value={`${hours}:${minutes}`}
+        onChange={(e) => {
+          const [h, m] = e.target.value.split(':').map(Number)
+          onChange((h ?? 0) * 60 + (m ?? 0))
+        }}
+      />
+    </label>
+  )
 }
 
 function NumberField({ label, value, onChange, step = 1 }: { label: string; value: number; onChange: (n: number) => void; step?: number }) {
