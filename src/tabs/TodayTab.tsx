@@ -16,6 +16,7 @@ import {
   Repeat,
   Sparkles,
   Sunrise,
+  Target,
   X,
 } from 'lucide-react'
 import { usePlanner } from '../store'
@@ -32,6 +33,7 @@ import {
 import { sunsetLabel } from '../lib/sunset'
 import { formatChip, parseBrainDump, parsePlanLine } from '../lib/parse'
 import { habitDoneCount, readingWeek, streakStats } from '../lib/stats'
+import { averagePercent, goalCaption, goalPercent, paceFor, yearElapsed } from '../lib/goals'
 import { uid } from '../lib/ids'
 import { CardTitle, Ring } from '../ui'
 import type { ColumnId, CustomTracker, ParsedChip, PlannerState } from '../types'
@@ -77,6 +79,7 @@ function Widget({ id, now, state }: { id: string; now: Date; state: PlannerState
   if (id === 'reading') return <ReadingCard now={now} />
   if (id === 'journal') return <JournalCard now={now} />
   if (id === 'streaks') return <StreaksCard now={now} />
+  if (id === 'goals') return <GoalsCard now={now} />
   if (id.startsWith('tracker:')) {
     const tracker = state.trackers.find((item) => item.id === id.slice(8))
     return tracker ? <TrackerCard tracker={tracker} now={now} /> : null
@@ -98,6 +101,7 @@ function Greeting({ now }: { now: Date }) {
   const clock = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   return (
     <section className={`card hero ${daypart(now)}`}>
+      <Landscape />
       <div className="hero-top">
         <div>
           <div className="hero-date">{now.getDate()}</div>
@@ -109,7 +113,7 @@ function Greeting({ now }: { now: Date }) {
           <div className="muted" style={{ marginTop: 4 }}>{state.settings.locationName}</div>
         </div>
       </div>
-      <h2>
+      <h2 className="hero-greeting">
         {greetingFor(now)}, {state.settings.name}.
       </h2>
       <div className="hero-chips">
@@ -442,32 +446,103 @@ function HabitsCard({ now }: { now: Date }) {
           </div>
         </div>
       </div>
-      {state.habits.map((habit) => (
-        <div className="habit" key={habit.id}>
-          <button
-            className="item"
-            style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left' }}
-            onClick={() =>
-              setState((prev) => {
-                const log = { ...(prev.habitLogs[today] ?? {}) }
-                log[habit.id] = !log[habit.id]
-                return { ...prev, habitLogs: { ...prev.habitLogs, [today]: log } }
-              })
-            }
-          >
-            <span className={`check ${state.habitLogs[today]?.[habit.id] ? 'on' : ''}`}>
-              {state.habitLogs[today]?.[habit.id] ? <Check size={14} strokeWidth={3} /> : ''}
-            </span>
-            <span>{habit.name}</span>
-          </button>
-          <div className="dots">
-            {days.map((day) => (
-              <span key={day} className={`dot ${state.habitLogs[day]?.[habit.id] ? 'on' : ''} ${day === today ? 'today' : ''}`} />
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className="habit-tiles">
+        {state.habits.map((habit, index) => {
+          const on = Boolean(state.habitLogs[today]?.[habit.id])
+          return (
+            <button
+              key={habit.id}
+              className={`habit-tile tint-${index % 5} ${on ? 'on' : ''}`}
+              onClick={() =>
+                setState((prev) => {
+                  const log = { ...(prev.habitLogs[today] ?? {}) }
+                  log[habit.id] = !log[habit.id]
+                  return { ...prev, habitLogs: { ...prev.habitLogs, [today]: log } }
+                })
+              }
+            >
+              <span className="habit-tile-top">
+                <span className={`check ${on ? 'on' : ''}`}>{on ? <Check size={14} strokeWidth={3} /> : ''}</span>
+                <Sprout grown={on} />
+              </span>
+              <span className="habit-tile-name">{habit.name}</span>
+              <span className="dots">
+                {days.map((day) => (
+                  <span key={day} className={`dot ${state.habitLogs[day]?.[habit.id] ? 'on' : ''} ${day === today ? 'today' : ''}`} />
+                ))}
+              </span>
+            </button>
+          )
+        })}
+      </div>
     </section>
+  )
+}
+
+function GoalsCard({ now }: { now: Date }) {
+  const { state } = usePlanner()
+  const elapsed = yearElapsed(now)
+  const average = averagePercent(state.goals)
+  const pace = paceFor(average, elapsed)
+  const preview = state.goals.slice(0, 3)
+  return (
+    <section className="card">
+      <div className="card-h">
+        <CardTitle icon={Target}>2027 goals</CardTitle>
+        <span className={`pace ${pace}`}>{pace === 'on-track' ? 'On track' : 'Behind'}</span>
+      </div>
+      <div className="spread">
+        <div>
+          <div className="big">{Math.round(average)}<span className="muted" style={{ fontSize: 18 }}>%</span></div>
+          <div className="muted">{Math.round(elapsed * 100)}% of 2027 passed</div>
+        </div>
+        <div className="ring-wrap">
+          <Ring value={average} max={100} tone="accent" />
+        </div>
+      </div>
+      <div className="goal-mini-list">
+        {preview.length === 0 && <div className="muted">Add yearly goals on the 2027 tab.</div>}
+        {preview.map((goal) => {
+          const percent = goalPercent(goal)
+          return (
+            <div className="goal-mini" key={goal.id}>
+              <div className="spread">
+                <span>{goal.title}</span>
+                <span className="muted">{Math.round(percent)}%</span>
+              </div>
+              <div className="goal-bar"><span style={{ width: `${percent}%` }} /></div>
+              <div className="muted">{goalCaption(goal)}</div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function Landscape() {
+  return (
+    <svg className="hero-scene" viewBox="0 0 640 220" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <circle className="scene-orb" cx="520" cy="48" r="22" />
+      <path className="scene-hill back" d="M0 128 C 90 96, 170 150, 260 118 C 360 82, 450 140, 640 108 L 640 220 L 0 220 Z" />
+      <path className="scene-hill front" d="M0 162 C 120 138, 210 178, 330 150 C 450 122, 530 168, 640 146 L 640 220 L 0 220 Z" />
+      <g className="scene-bloom">
+        <circle cx="78" cy="168" r="5" />
+        <circle cx="148" cy="176" r="4" />
+        <circle cx="402" cy="170" r="5" />
+        <circle cx="468" cy="178" r="4" />
+      </g>
+    </svg>
+  )
+}
+
+function Sprout({ grown }: { grown: boolean }) {
+  return (
+    <svg className={`sprout ${grown ? 'grown' : ''}`} viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M14 24 V14" />
+      <path d="M14 16 C 8 16, 6 10, 8 7 C 13 9, 14 13, 14 16" />
+      <path d="M14 15 C 20 14, 23 9, 21 6 C 16 8, 14 12, 14 15" />
+    </svg>
   )
 }
 

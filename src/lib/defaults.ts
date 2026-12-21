@@ -23,6 +23,7 @@ export const DEFAULT_WIDGETS: TodayWidget[] = [
   { id: 'reading', visible: true, column: 'right' },
   { id: 'journal', visible: true, column: 'right' },
   { id: 'streaks', visible: true, column: 'right' },
+  { id: 'goals', visible: true, column: 'left' },
 ]
 
 export const WIDGET_LABELS: Record<string, string> = {
@@ -37,7 +38,16 @@ export const WIDGET_LABELS: Record<string, string> = {
   reading: 'Reading',
   journal: 'One line a day',
   streaks: 'Streaks',
+  goals: '2027 goals',
 }
+
+export const DEFAULT_GOAL_AREAS = [
+  { id: 'area-career', name: 'Career and medicine' },
+  { id: 'area-brand', name: 'Brand and content' },
+  { id: 'area-fitness', name: 'Fitness' },
+  { id: 'area-money', name: 'Money and investing' },
+  { id: 'area-family', name: 'Family and relationships' },
+]
 
 function node(title: string, parentId: string | null, id = uid()): MindNode {
   return { id, title, parentId }
@@ -122,6 +132,8 @@ export function createDefaultState(): PlannerState {
     wheelScores: Object.fromEntries(wheelAreas.map((area) => [area.id, 6])),
     trackers: [],
     trackerLogs: {},
+    goalAreas: DEFAULT_GOAL_AREAS.map((area) => ({ ...area })),
+    goals: [],
   }
 }
 
@@ -144,5 +156,28 @@ export function ensureWidgets(state: PlannerState): PlannerState {
     const id = `tracker:${tracker.id}`
     if (!known.has(id)) next.push({ id, visible: true, column: 'center' })
   }
-  return { ...state, widgets: next.filter((w) => !w.id.startsWith('tracker:') || state.trackers.some((t) => `tracker:${t.id}` === w.id)) }
+  const areas = Array.isArray(state.goalAreas) && state.goalAreas.length > 0
+    ? state.goalAreas
+    : DEFAULT_GOAL_AREAS.map((area) => ({ ...area }))
+  const goals = Array.isArray(state.goals) ? state.goals.map(normalizeGoal) : []
+  return {
+    ...state,
+    goalAreas: areas,
+    goals,
+    widgets: next.filter((w) => !w.id.startsWith('tracker:') || state.trackers.some((t) => `tracker:${t.id}` === w.id)),
+  }
+}
+
+function normalizeGoal(goal: PlannerState['goals'][number]): PlannerState['goals'][number] {
+  return {
+    id: goal.id,
+    title: goal.title ?? '',
+    areaId: goal.areaId ?? '',
+    kind: goal.kind === 'milestones' || goal.kind === 'percent' ? goal.kind : 'numeric',
+    unit: goal.unit ?? '',
+    target: Number.isFinite(goal.target) ? goal.target : 0,
+    current: Number.isFinite(goal.current) ? goal.current : 0,
+    milestones: Array.isArray(goal.milestones) ? goal.milestones : [],
+    deadline: goal.deadline ?? null,
+  }
 }

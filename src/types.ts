@@ -76,6 +76,20 @@ export type CustomTracker = {
   goal: number
   step: number
 }
+export type GoalKind = 'numeric' | 'milestones' | 'percent'
+export type GoalArea = { id: string; name: string }
+export type GoalMilestone = { id: string; title: string; done: boolean }
+export type YearGoal = {
+  id: string
+  title: string
+  areaId: string
+  kind: GoalKind
+  unit: string
+  target: number
+  current: number
+  milestones: GoalMilestone[]
+  deadline: string | null
+}
 
 export type PlannerState = {
   version: 1
@@ -100,6 +114,8 @@ export type PlannerState = {
   wheelScores: Record<string, number>
   trackers: CustomTracker[]
   trackerLogs: Record<string, Record<string, number>>
+  goalAreas: GoalArea[]
+  goals: YearGoal[]
 }
 
 export type ParsedChip = {

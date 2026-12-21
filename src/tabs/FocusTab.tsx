@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
-import { Plus, Undo2 } from 'lucide-react'
+import { Orbit, Plus, Target, Undo2 } from 'lucide-react'
 import { usePlanner } from '../store'
 import { uid } from '../lib/ids'
 import type { MindNode } from '../types'
+import { GoalsPanel } from './GoalsPanel'
 
 export function FocusTab() {
   const { state, setState } = usePlanner()
   const root = state.mind.find((node) => node.parentId === null)
+  const [view, setView] = useState<'map' | 'goals'>('goals')
   const [focusId, setFocusId] = useState(root?.id ?? 'root')
   const [editing, setEditing] = useState<string | null>(null)
   const focus = state.mind.find((node) => node.id === focusId) ?? root
@@ -46,6 +48,12 @@ export function FocusTab() {
   if (!focus || !root) return null
 
   return (
+    <div className="focus-shell">
+      <div className="focus-switch">
+        <button className={`tab ${view === 'goals' ? 'active' : ''}`} onClick={() => setView('goals')}><Target size={15} /> Goals</button>
+        <button className={`tab ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}><Orbit size={15} /> Focus map</button>
+      </div>
+      {view === 'goals' ? <GoalsPanel now={new Date()} /> : (
     <div className="panel mind">
       <svg viewBox="0 0 1000 640">
         <defs>
@@ -135,6 +143,8 @@ export function FocusTab() {
             </div>
           </div>
         </div>
+      )}
+    </div>
       )}
     </div>
   )

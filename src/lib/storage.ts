@@ -3,17 +3,25 @@ import { createDefaultState, ensureWidgets } from './defaults'
 
 export const STORAGE_KEY = 'planner-2027-v1'
 
+function migrate(parsed: PlannerState): PlannerState {
+  const defaults = createDefaultState()
+  return ensureWidgets({
+    ...defaults,
+    ...parsed,
+    version: 1,
+    settings: { ...defaults.settings, ...parsed.settings, gyro: parsed.settings?.gyro ?? true },
+    goalAreas: parsed.goalAreas,
+    goals: parsed.goals,
+  })
+}
+
 export function loadState(): PlannerState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return createDefaultState()
     const parsed = JSON.parse(raw) as PlannerState
     if (!parsed || parsed.version !== 1) return createDefaultState()
-    return ensureWidgets({
-      ...createDefaultState(),
-      ...parsed,
-      settings: { ...createDefaultState().settings, ...parsed.settings, gyro: parsed.settings?.gyro ?? true },
-    })
+    return migrate(parsed)
   } catch {
     return createDefaultState()
   }
@@ -30,10 +38,5 @@ export function exportState(state: PlannerState): string {
 export function importState(raw: string): PlannerState {
   const parsed = JSON.parse(raw) as PlannerState
   if (!parsed || typeof parsed !== 'object') throw new Error('Invalid backup')
-  return ensureWidgets({
-    ...createDefaultState(),
-    ...parsed,
-    version: 1,
-    settings: { ...createDefaultState().settings, ...parsed.settings, gyro: parsed.settings?.gyro ?? true },
-  })
+  return migrate(parsed)
 }
