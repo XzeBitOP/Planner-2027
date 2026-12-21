@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlannerState } from './types'
-import { STORAGE_KEY } from './lib/storage'
 import { usePlanner } from './store'
 import {
   api,
@@ -17,9 +16,8 @@ type SyncApi = {
 }
 
 const SyncContext = createContext<SyncApi | null>(null)
-const hadLocalAtBoot = typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) !== null
 
-export function SyncProvider({ children }: { children: ReactNode }) {
+export function SyncProvider({ profileId, hadLocal, children }: { profileId: string; hadLocal: boolean; children: ReactNode }) {
   const { state, replace } = usePlanner()
   const [status, setStatus] = useState<SyncStatus>('syncing')
   const [choice, setChoice] = useState<'ask' | null>(null)
@@ -27,11 +25,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const applying = useRef(false)
   const stateRef = useRef(state)
   const timer = useRef<number | null>(null)
+  const hadLocalAtBoot = useRef(hadLocal)
   stateRef.current = state
 
   const applyRemote = (next: PlannerState, updatedAt: number) => {
     applying.current = true
-    writeUpdatedAt(updatedAt)
+    writeUpdatedAt(profileId, updatedAt)
     replace(next)
   }
 
@@ -44,7 +43,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         setStatus('synced')
         return
       }
-      if (result.data.updatedAt > readUpdatedAt()) applyRemote(result.data.state, result.data.updatedAt)
+      if (result.data.updatedAt > readUpdatedAt(profileId)) applyRemote(result.data.state, result.data.updatedAt)
       setStatus('synced')
     } catch {
       setStatus('offline')
@@ -54,8 +53,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const push = async () => {
     if (!ready.current) return
     setStatus('syncing')
-    const updatedAt = readUpdatedAt() || Date.now()
-    writeUpdatedAt(updatedAt)
+    const updatedAt = readUpdatedAt(profileId) || Date.now()
+    writeUpdatedAt(profileId, updatedAt)
     try {
       const result = await api<{ updatedAt: number; state: PlannerState; stale?: boolean }>('/api/sync', {
         method: 'PUT',
@@ -75,7 +74,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       applying.current = false
       return
     }
-    writeUpdatedAt(Date.now())
+    writeUpdatedAt(profileId, Date.now())
     if (timer.current) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       push().catch(() => setStatus('offline'))
@@ -99,7 +98,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           return
         }
         const serverHas = !result.data.empty && result.data.state
-        const localHas = hadLocalAtBoot
+        const localHas = hadLocalAtBoot.current
         if (!serverHas) {
           ready.current = true
           await push()
@@ -111,13 +110,19 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           setStatus('synced')
           return
         }
-        const decided = readChoice()
+        const decided = readChoice(profileId)
         if (!decided) {
+          if (result.data.updatedAt === readUpdatedAt(profileId)) {
+            applyRemote(result.data.state as PlannerState, result.data.updatedAt)
+            ready.current = true
+            setStatus('synced')
+            return
+          }
           setChoice('ask')
           setStatus('synced')
           return
         }
-        if (decided === 'server' || result.data.updatedAt >= readUpdatedAt()) {
+        if (decided === 'server' || result.data.updatedAt >= readUpdatedAt(profileId)) {
           applyRemote(result.data.state as PlannerState, result.data.updatedAt)
         }
         ready.current = true
@@ -134,7 +139,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [profileId])
 
   useEffect(() => {
     const onFocus = () => {
@@ -157,10 +162,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onOnline)
       window.clearInterval(poll)
     }
-  }, [])
+  }, [profileId])
 
   const choose = async (next: 'local' | 'server') => {
-    writeChoice(next)
+    writeChoice(profileId, next)
     setChoice(null)
     ready.current = true
     if (next === 'server') {
@@ -174,7 +179,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     try {
-      await api('/api/auth/logout', { method: 'POST', body: '{}' })
+      await api('/api/auth/logout', { method: 'POST', body: JSON.stringify({ forget: true }) })
     } catch {
       // Cookie clear can fail offline; the local flag still drops.
     }

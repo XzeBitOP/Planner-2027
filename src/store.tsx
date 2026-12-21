@@ -11,13 +11,13 @@ type Store = {
 
 const PlannerContext = createContext<Store | null>(null)
 
-export function PlannerProvider({ children }: { children: ReactNode }) {
-  const [state, setLocal] = useState<PlannerState>(() => loadState())
+export function PlannerProvider({ profileId, children }: { profileId: string; children: ReactNode }) {
+  const [state, setLocal] = useState<PlannerState>(() => loadState(profileId))
 
   useEffect(() => {
-    saveState(state)
+    saveState(profileId, state)
     applyTheme(state)
-  }, [state])
+  }, [profileId, state])
 
   const value = useMemo<Store>(
     () => ({

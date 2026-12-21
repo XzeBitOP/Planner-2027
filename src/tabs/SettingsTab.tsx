@@ -292,7 +292,7 @@ export function SettingsTab() {
       <section className="card wide">
         <CardTitle icon={Cloud}>Sync</CardTitle>
         <p className="muted" style={{ marginTop: 8 }}>
-          {status === 'synced' ? 'Synced with your other device.' : status === 'syncing' ? 'Syncing…' : 'Offline. Changes stay on this device until it reconnects.'}
+          {status === 'synced' ? 'This profile is synced with your other device.' : status === 'syncing' ? 'Syncing…' : 'Offline. Changes stay on this device until it reconnects.'}
         </p>
         <form
           className="stack"

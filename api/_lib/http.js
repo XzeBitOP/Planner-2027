@@ -1,12 +1,10 @@
-export function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'no-store',
-      ...headers,
-    },
+export function json(data, status = 200, cookies = []) {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
   })
+  for (const cookie of cookies) headers.append('set-cookie', cookie)
+  return new Response(JSON.stringify(data), { status, headers })
 }
 
 export async function readBody(request) {
@@ -26,13 +24,9 @@ export function readCookie(request, name) {
   return ''
 }
 
-export function sessionCookie(request, value, maxAge) {
+export function sessionCookie(request, name, value, maxAge) {
   const forwarded = request.headers.get('x-forwarded-proto')
   const proto = forwarded || new URL(request.url).protocol.replace(':', '')
   const secure = proto === 'https' ? '; Secure' : ''
-  return `planner_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`
-}
-
-export function clearSessionCookie(request) {
-  return sessionCookie(request, '', 0)
+  return `${name}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`
 }

@@ -1,5 +1,7 @@
-import { clearSessionCookie, json } from '../_lib/http.js'
+import { clearSessionCookies } from '../_lib/auth.js'
+import { json, readBody } from '../_lib/http.js'
 
 export async function POST(request) {
-  return json({ ok: true, signedIn: false }, 200, { 'set-cookie': clearSessionCookie(request) })
+  const body = await readBody(request)
+  return json({ ok: true }, 200, clearSessionCookies(request, body?.forget === true))
 }

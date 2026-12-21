@@ -1,6 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { get, put } from '@vercel/blob'
+import { del, get, put } from '@vercel/blob'
 
 function envName() {
   return process.env.VERCEL_ENV || 'development'
@@ -50,4 +50,16 @@ export async function writeJson(name, value) {
     contentType: 'application/json',
     cacheControlMaxAge: 60,
   })
+}
+
+export async function deleteJson(name) {
+  if (!useBlob()) {
+    try {
+      await unlink(localPath(name))
+    } catch (error) {
+      if (!error || error.code !== 'ENOENT') throw error
+    }
+    return
+  }
+  await del(blobPath(name))
 }

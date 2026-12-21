@@ -4,8 +4,13 @@ const routes = {
   'GET /api/auth/status': () => import('../api/auth/status.js'),
   'POST /api/auth/setup': () => import('../api/auth/setup.js'),
   'POST /api/auth/login': () => import('../api/auth/login.js'),
+  'POST /api/auth/resume': () => import('../api/auth/resume.js'),
   'POST /api/auth/logout': () => import('../api/auth/logout.js'),
   'POST /api/auth/change': () => import('../api/auth/change.js'),
+  'GET /api/profiles': () => import('../api/profiles.js'),
+  'POST /api/profiles': () => import('../api/profiles.js'),
+  'POST /api/profiles/update': () => import('../api/profiles/update.js'),
+  'POST /api/profiles/delete': () => import('../api/profiles/delete.js'),
   'GET /api/sync': () => import('../api/sync.js'),
   'PUT /api/sync': () => import('../api/sync.js'),
 }
@@ -36,8 +41,10 @@ const server = http.createServer(async (req, res) => {
     const response = await handler(request)
     const outHeaders = {}
     response.headers.forEach((value, key) => {
-      outHeaders[key] = value
+      if (key !== 'set-cookie') outHeaders[key] = value
     })
+    const cookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : []
+    if (cookies.length) outHeaders['set-cookie'] = cookies
     res.writeHead(response.status, outHeaders)
     res.end(Buffer.from(await response.arrayBuffer()))
   } catch (error) {

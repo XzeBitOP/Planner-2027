@@ -12,6 +12,8 @@ import type { TabId } from './types'
 import { startGyro } from './lib/gyro'
 import { usePlanner } from './store'
 import { useSync } from './SyncProvider'
+import { AvatarArt } from './avatars'
+import type { ProfileSummary } from './lib/syncClient'
 import { TodayTab } from './tabs/TodayTab'
 import { WeekTab } from './tabs/WeekTab'
 import { FocusTab } from './tabs/FocusTab'
@@ -26,7 +28,7 @@ const TABS: { id: TabId; label: string; icon: typeof SunMedium }[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
 
-export default function App() {
+export default function App({ profile, onSwitchProfile }: { profile: ProfileSummary; onSwitchProfile: () => void }) {
   const [tab, setTab] = useState<TabId>('today')
   const { state } = usePlanner()
   const { status } = useSync()
@@ -74,6 +76,10 @@ export default function App() {
           })}
         </nav>
         <span className={`sync-dot ${status}`} title={status === 'synced' ? 'Synced' : status === 'syncing' ? 'Syncing' : 'Offline'} />
+        <button className="profile-switch" aria-label={`Switch profile, ${profile.name}`} title="Switch profile" onClick={onSwitchProfile}>
+          <AvatarArt id={profile.avatar} />
+          <span>{profile.name}</span>
+        </button>
         <button
           className="icon-btn"
           title="Fullscreen"

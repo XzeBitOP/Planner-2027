@@ -1,13 +1,17 @@
-import { lockState, readAuth, readRate, sessionValid } from '../_lib/auth.js'
+import { findProfile, lockState, readRate, readRemembered, readSession } from '../_lib/auth.js'
 import { json } from '../_lib/http.js'
+import { loadProfiles, publicProfile } from '../_lib/profiles.js'
 
 export async function GET(request) {
-  const auth = await readAuth()
-  const rate = await readRate()
-  const lock = lockState(rate)
+  const profiles = await loadProfiles()
+  const profileId = readSession(request)
+  const profile = profileId ? await findProfile(profileId) : null
+  const lock = profile ? lockState(await readRate(profile.id)) : lockState(null)
   return json({
-    pinSet: Boolean(auth?.hash),
-    signedIn: Boolean(auth?.hash) && sessionValid(request),
+    pinSet: profiles.length > 0,
+    signedIn: Boolean(profile),
+    profile: profile ? publicProfile(profile) : null,
+    remembered: readRemembered(request).filter((id) => profiles.some((item) => item.id === id)),
     ...lock,
   })
 }

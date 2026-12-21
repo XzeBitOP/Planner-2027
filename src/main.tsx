@@ -7,20 +7,11 @@ import '@fontsource/plus-jakarta-sans/latin-700.css'
 import '@fontsource/plus-jakarta-sans/latin-800.css'
 import '@fontsource/instrument-serif/latin-400.css'
 import './index.css'
-import App from './App'
-import { PinGate } from './PinGate'
-import { PlannerProvider } from './store'
-import { SyncProvider } from './SyncProvider'
+import { ProfileGate } from './ProfileGate'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PlannerProvider>
-      <PinGate>
-        <SyncProvider>
-          <App />
-        </SyncProvider>
-      </PinGate>
-    </PlannerProvider>
+    <ProfileGate />
   </StrictMode>,
 )
 
