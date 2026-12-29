@@ -1,6 +1,15 @@
 node_modules
+.next
+out
 dist
 .DS_Store
 *.local
 .vercel
+.env
+.env.local
+.env.*.local
+coverage
 .data
+*.tsbuildinfo
+next-env.d.ts
+AGENTS.md
